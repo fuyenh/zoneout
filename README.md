@@ -27,5 +27,6 @@ To go back, open Deployments in Vercel, pick an older one and promote it to prod
 | `growers.js` | Shapes of every object |
 | `scenes.js` | Worlds and their scenes |
 | `sound.js` | The sound engine |
+| `places.js` | How each scene colors the sound: filter, space and air |
 
 There is no build step: what is in `site/` is what gets served. The same files also run as a Claude artifact, where describing a new object with Claude works too.

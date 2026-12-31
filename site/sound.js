@@ -1,6 +1,7 @@
 /* The world as an instrument. It begins as one sine wave. Every kind of object gets a voice, and sounds when you fly past it.
    The picture is the mixer: weather filters the sound, effects bend it, and the art style decides what it is made of. */
 import {rng,clamp,lerp} from './growers.js';
+import {makeRoom,placeOf,TRIM} from './places.js';
 const hz=n=>440*2**((n-69)/12);
 export const SOUNDS={beat:'Beat',bass:'Bass',pluck:'Pluck',bell:'Bell',pad:'Chords',arp:'Arp',voice:'Voice',horn:'Horn',drum:'Drum',clap:'Clap',hat:'Hi-hat',shake:'Shaker',zap:'Zap',off:'Silent'};
 export const WAVES={sine:'Sine',triangle:'Triangle',sawtooth:'Saw',square:'Square'};
@@ -14,7 +15,9 @@ export function deal(list,R){const big=['bass','pad','bell','horn','beat'],mid=[
 
 export function makeSound(ctx,dest){
  const G=(v,to)=>{const g=ctx.createGain();g.gain.value=v;if(to)g.connect(to);return g},F=(t,f,q,to)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;if(to)b.connect(to);return b},ramp=(p,v,k=.25)=>p.setTargetAtTime(v,ctx.currentTime,k);
- const lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.14;const vol=G(.8,dest);lim.connect(vol);
+ const end=ctx.createDynamicsCompressor();end.threshold.value=-10;end.knee.value=6;end.ratio.value=12;end.attack.value=.003;end.release.value=.14;const vol=G(.8,dest);end.connect(vol);
+ /* everything passes through the place you are in. See places.js */
+ const room=makeRoom(ctx,end),lim=room.input;
  const N=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),nd=N.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  const ir=ctx.createBuffer(2,ctx.sampleRate*3,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3}
  /* the chain, in the order the picture is made: matter, damage, air, space */
@@ -100,10 +103,10 @@ export function makeSound(ctx,dest){
   lg=3.5*mx('toon');if(m.toon&&(b==6||b==13))one('triangle',deg(c+chord(b==6?1:3),12),s,.2,.22,b==6?-.4:.4,.002,.15,.1).frequency.exponentialRampToValueAtTime(deg(c+chord(b==6?3:5),12),s+.09);
   lg=2.5*mx('pix');if(m.chip>.4&&(b==0||b==11)){one('square',deg(c+chord(3),24),s,.06,.085,.2,.001,0,.1);one('square',deg(c+chord(5),24),s+.065,.2,.085,.2,.001,0,.1)}}
  const tick=()=>{if(!live)return;const now=ctx.currentTime,ahead=typeof document!='undefined'&&document.hidden?1.6:.2;if(next<now-.3)next=now+.05;while(next<now+ahead){play(step,next);log.push([step,next]);step++;next+=15/bpm;dl.delayTime.setTargetAtTime(45/bpm,now,.05);dr.delayTime.setTargetAtTime(45/bpm,now,.05)}while(log.length>40&&log[1][1]<now)log.shift();while(kicks.length>1&&kicks[1]<now)kicks.shift()};
- let last={};const same=(k,v)=>{if(last[k]===v)return true;last[k]=v;return false};
+ let last={},settled=0;const same=(k,v)=>{if(last[k]===v)return true;last[k]=v;return false};
  return{
-  start(seed,tempo,o){this.stop();R=rng(seed);on={bar0:0,...o};root=38+(R()*8|0);scale=SCALES[R()*SCALES.length|0];const n=scale.length;prog=[0,[3,4,2,-1][R()*4|0],[4,2,3,n-1][R()*4|0],[3,1,-1,4][R()*4|0]];bpm=tempo;X=0;full=-1;for(const v of V.values())strip(v);V.clear();live=true;step=on.step|0;log=[];kicks=[];next=ctx.currentTime+.1;duck.gain.cancelScheduledValues(0);duck.gain.value=1;tick();timer=setInterval(tick,40)},
-  stop(){live=false;clearInterval(timer);for(const v of V.values())strip(v);for(const v of playing)try{v.stop()}catch(e){}playing.clear();for(const b of[windB,rainB,fireB])ramp(b.g.gain,0,.1);if(rise){try{rise.b.stop()}catch(e){}rise=null}hp.frequency.cancelScheduledValues(0);hp.frequency.value=18;trem.gain.cancelScheduledValues(0);trem.gain.value=1;last={}},
+  start(seed,tempo,o){this.stop();R=rng(seed);on={bar0:0,...o};root=38+(R()*8|0);scale=SCALES[R()*SCALES.length|0];const n=scale.length;prog=[0,[3,4,2,-1][R()*4|0],[4,2,3,n-1][R()*4|0],[3,1,-1,4][R()*4|0]];bpm=tempo;X=0;full=-1;for(const v of V.values())strip(v);V.clear();live=true;settled=0;last={};step=on.step|0;log=[];kicks=[];next=ctx.currentTime+.1;duck.gain.cancelScheduledValues(0);duck.gain.value=1;tick();timer=setInterval(tick,40)},
+  stop(){live=false;settled=0;room.awake(false);clearInterval(timer);for(const v of V.values())strip(v);for(const v of playing)try{v.stop()}catch(e){}playing.clear();for(const b of[windB,rainB,fireB])ramp(b.g.gain,0,.1);if(rise){try{rise.b.stop()}catch(e){}rise=null}hp.frequency.cancelScheduledValues(0);hp.frequency.value=18;trem.gain.cancelScheduledValues(0);trem.gain.value=1;last={}},
   voice(id,d){let v=V.get(id);const q={w:d.w,pi:d.pi||0,len:d.len||0,br:d.br||0,wob:d.wob||0,grit:d.grit||0,ec:d.ec||0,busy:d.busy||0,vol:d.vol??1};if(v){if(v.k!=d.k||v.seed!=d.seed)Object.assign(v,{k:d.k,seed:d.seed,wait:null,fresh:1})}else V.set(id,v={k:d.k,seed:d.seed,turn:0,lv:1,rest:0,fresh:1});Object.assign(v,q);tune(v)},
   /* a voice moves to a new thing in the next world and keeps playing */
   move(a,b){const v=V.get(a);if(v){V.delete(a);V.set(b,v)}},
@@ -112,7 +115,7 @@ export function makeSound(ctx,dest){
   drop1(id){const v=V.get(id);if(v){V.delete(id);setTimeout(()=>strip(v),2500)}},has:id=>V.has(id),ids:()=>[...V.keys()],
   try(d,id){if(!live)return;const v=V.get(id);sound(v||{turn:0,lv:1.15,...d},ctx.currentTime+.02,{x:0,z:.4,n:3},0)},
   /* the picture, as numbers. Every one of these can be heard */
-  set(m){M=m;X=m.rich;const n=V.size,air=clamp(1-.62*m.fog-.5*m.haze-.35*m.mist-.4*m.cold-.25*m.night,.06,1);
+  set(m){M=m;X=m.rich;if(!same('at',m.at+'|'+m.scene)){room.go(placeOf(m.at,m.scene),TRIM[m.at]?.[m.scene]??1,!settled);settled=1;if(live)room.awake(true)}const n=V.size,air=clamp(1-.62*m.fog-.5*m.haze-.35*m.mist-.4*m.cold-.25*m.night,.06,1);
    ramp(dull.frequency,260*Math.pow(65,Math.pow(air,1.8))*(1-.35*m.gust),.2);ramp(revOut.gain,clamp(.14+.55*m.space+.3*m.mist+.3*m.mirror+.35*m.cold-.12*m.chip,.03,1),.4);ramp(eOut.gain,clamp(.12+.5*m.mirror+.45*m.kaleido,0,.75),.3);ramp(fb.gain,clamp(.2+.35*m.mirror+.35*m.kaleido,0,.72),.3);
    ramp(bendIn.gain,clamp(m.melt*.9),.3);ramp(lfoA.gain,.0005+.0075*m.melt,.3);lfo.frequency.value=.35+m.melt*1.6;ramp(tlA.gain,m.wave*.42,.2);tl.frequency.value=bpm/60*(m.wave>.6?2:1);ramp(roA.gain,m.metal*.9,.2);ramp(ring.gain,1-m.metal*.55,.2);
    const h=1+Math.round(clamp(m.heat)*8);if(!same('h',h))heat.curve=soft(h);const c=m.chip>.4?Math.round(lerp(4,2.6,m.chip)*2)/2:0;if(!same('c',c))chip.curve=c?stairs(c):null;ramp(bus.gain,(.72-.02*Math.min(n,10))/(1+.22*(h-1)),.3);

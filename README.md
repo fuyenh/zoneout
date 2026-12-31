@@ -28,6 +28,7 @@ To go back, open Deployments in Vercel, pick an older one and promote it to prod
 | `scenes.js` | Worlds and their scenes |
 | `sound.js` | The sound engine |
 | `ambience.js` | The sound of the start screen |
+| `about.html`, `worlds/` | Pages for search engines and new visitors, written by `tools/pages.mjs` |
 | `places.js` | How each scene colors the sound: filter, space and air |
 
 There is no build step: what is in `site/` is what gets served. The same files also run as a Claude artifact, where describing a new object with Claude works too.

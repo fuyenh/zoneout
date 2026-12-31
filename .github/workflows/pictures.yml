@@ -10,18 +10,19 @@ permissions:
 jobs:
   shoot:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         world: [Forest, Reef, City, Ruins, Crystals, Blossom, Space, Volcano, Abandoned factory, Snow mountain, New York subway, Icy tundra]
+        scenes: ['0,1,2', '3,4']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm install && npx playwright install --with-deps chromium
-      - run: node tools/pictures.mjs "${{ matrix.world }}"
+      - run: node tools/pictures.mjs "${{ matrix.world }}" ${{ matrix.scenes }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

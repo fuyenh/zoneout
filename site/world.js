@@ -48,7 +48,7 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x888888,.35);scene.add(hemi);
 /* textures: color and normal sets, tiled */
 const TL=new THREE.TextureLoader(),aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 const T=(f,color,rep=true)=>{const t=TL.load('tex/'+f);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(color)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;return t};
-const SET={};for(const n of['bark','rock','ground','panel','rust','tile'])SET[n]={map:T(n+'_c.jpg',1),normalMap:T(n+'_n.jpg')};const leafT=T('leaf.png',1,false),waterN=T('water_n.jpg');
+const SET={};for(const n of['bark','rock','ground','panel','rust','tile'])SET[n]={map:T(n+'_c.jpg',1),normalMap:T(n+'_n.jpg')};const leafT=T('leaf.webp',1,false),waterN=T('water_n.jpg');
 
 /* ---------- sky dome, also the source of image based light ---------- */
 const skyU={uSun:u(new THREE.Vector3(0,1,0)),uTop:u(new THREE.Color()),uHor:u(new THREE.Color()),uLow:u(new THREE.Color()),uSunC:u(new THREE.Color()),uNight:u(0),uCloud:u(.5),uT:G.uT,uDisc:u(1),uDim:u(1),uVoid:u(0),uStar:u(0),uNeb:u(0),uNebC:u(new THREE.Color()),uBolt:u(new THREE.Vector4())};

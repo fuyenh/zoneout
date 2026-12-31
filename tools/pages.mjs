@@ -29,7 +29,7 @@ mkdirSync(site+'worlds',{recursive:true});const urls=['/','/about'],all=Object.k
 for(const n of Object.keys(SCENES))if(!T[n]||T[n][4].length!=SCENES[n].length+1)throw Error('No text for every scene of '+n);
 all.forEach((n,k)=>{const[t,lead,look,sound,lines]=T[n],u='/worlds/'+slug(n),nn=[1,2,3].map(j=>all[(k+j)%all.length]);urls.push(u);
  writeFileSync(site+u.slice(1)+'.html',page(u,t+' | ZoneOut',`${lead} Free in your browser, with sound that is generated live.`,pic(n,0),`<h1>${esc(n)}</h1><p class="lead">${esc(lead)}</p>
-<a class="go" href="/?world=${slug(n)}">Start in ${esc(n)}</a>
+<a class="go" href="/?world=${slug(n)}">Fly through ${esc(n)}</a>
 ${im(n,0,`${n} in ZoneOut: ${names(n)[0]}`,0)}
 <h2>What you see</h2><p>${esc(look)}</p><h2>What you hear</h2><p>${esc(sound)} Nothing is a recording: the music is made while you fly, so it is different every time.</p>
 <h2>Five scenes</h2><ul class="sc">${names(n).map((s,i)=>`<li>${i?im(n,i,`${s}, a scene in the ${n} world`):''}<h3><a href="/?world=${slug(n)}&amp;scene=${i}">${esc(s)}</a></h3><p>${esc(lines[i])}</p></li>`).join('')}</ul>

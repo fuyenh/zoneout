@@ -1,0 +1,30 @@
+# ZoneOut
+
+An endless 3D world that plays itself as you fly through it. Live at https://zoneout.world
+
+## Changing it
+
+1. Make a branch and open a pull request.
+2. GitHub plays the app in a browser and looks for anything broken. Vercel posts a preview address to open on your phone.
+3. Merge. The live site updates by itself.
+
+To go back, open Deployments in Vercel, pick an older one and promote it to production.
+
+## Running it
+
+- `npm start` serves it at http://localhost:8080
+- `npm run check` runs the quick checks
+- `npm install && npx playwright install chromium && npm run smoke` plays it in a browser
+
+## What is where
+
+| File in `site/` | What it does |
+|---|---|
+| `index.html` | Layout, styles and the painted start screen |
+| `app.js` | Menus, saving, the journey, linking sound to the world |
+| `world.js` | Three.js scene, ground, camera, creatures, effects |
+| `growers.js` | Shapes of every object |
+| `scenes.js` | Worlds and their scenes |
+| `sound.js` | The sound engine |
+
+There is no build step: what is in `site/` is what gets served. The same files also run as a Claude artifact, where describing a new object with Claude works too.

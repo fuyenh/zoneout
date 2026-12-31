@@ -1,0 +1,13 @@
+# Working on ZoneOut
+
+Everything that ships is in `site/`. There is no build step and no framework: plain ES modules, with Three.js 0.170 from a CDN.
+
+- Never push to `main`. Make a branch, open a pull request, and give the person the Vercel preview link to try on their phone. They decide when to merge.
+- This repository is public. Commit as Fuyen Hsiao <10249927+fuyenh@users.noreply.github.com>, never with a personal email address, and never commit keys or private notes.
+- Run `npm run check` before every push. GitHub runs `npm run smoke` as well, which plays the app in a browser. If you change a button or menu it uses, update `tests/smoke.mjs` in the same pull request.
+- The first screen must stay fast. It is painted by `paintWood()` in `index.html` and moves by CSS only, so that it stays smooth while the 3D world loads. Add no images to it.
+- Saved lands live in each visitor's browser, under the keys that start with `growing-world-1`. Never rename the keys. New fields need a default, so that old saves still open.
+- Phones are the main target. Menus are compact, two columns, dark green glass, at least 14 px text. Test at 390 wide.
+- On iPhones, sound may only start from a tap, and is taken away in the background. `CTX()`, `wake()` and `resound()` in `app.js` handle that; keep new audio code going through them.
+- The app also runs as a Claude artifact. Anything that needs `window.claude` must have a fallback.
+- Say what you could not test. A simulated phone screen is not a phone, and you cannot hear the sound.

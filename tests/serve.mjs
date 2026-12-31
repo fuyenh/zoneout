@@ -1,0 +1,5 @@
+// A tiny local web server: npm start, then open http://localhost:8080
+import http from 'node:http';import {readFile} from 'node:fs/promises';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../site'),types={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.webmanifest':'application/manifest+json'};
+export const serve=port=>new Promise(ok=>{const s=http.createServer(async(q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith(path.sep))f+='index.html';if(!f.startsWith(root)){r.writeHead(403).end();return}try{const b=await readFile(f);r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}).end(b)}catch{r.writeHead(404).end()}}).listen(port,()=>ok(s))});
+if(import.meta.url===pathToFileURL(process.argv[1]).href){await serve(8080);console.log('ZoneOut is at http://localhost:8080')}

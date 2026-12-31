@@ -1,0 +1,11 @@
+// Fast checks, no browser: the code parses, every file it asks for exists, and the download stays small.
+import {readdirSync,readFileSync,statSync,existsSync,writeFileSync,mkdtempSync} from 'node:fs';import {execFileSync} from 'node:child_process';import path from 'node:path';import os from 'node:os';import {fileURLToPath} from 'node:url';
+const site=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../site'),bad=[],tmp=mkdtempSync(path.join(os.tmpdir(),'zo-'));
+const files=readdirSync(site,{recursive:true}).map(String).filter(f=>statSync(path.join(site,f)).isFile()),read=f=>readFileSync(path.join(site,f),'utf8');
+const parse=(name,code)=>{const f=path.join(tmp,name.replace(/\W/g,'_')+'.mjs');writeFileSync(f,code);try{execFileSync(process.execPath,['--check',f],{stdio:'pipe'})}catch(e){bad.push(`${name} does not parse:\n${e.stderr}`)}};
+for(const f of files.filter(f=>f.endsWith('.js'))){const code=read(f);parse(f,code);for(const[,m]of code.matchAll(/from\s*['"](\.\/[^'"]+)['"]/g))if(!existsSync(path.join(site,m)))bad.push(`${f} imports ${m}, which is missing`);for(const[,m]of code.matchAll(/['"`]((?:tex\/)?[\w-]+\.(?:jpg|png|glb))['"`]/g))if(m!='zoneout.png'&&!m.startsWith('_')&&!existsSync(path.join(site,m))&&!existsSync(path.join(site,'tex',m)))bad.push(`${f} uses ${m}, which is missing`);if(/window\.__g/.test(code))bad.push(`${f} still has a test hook`)}
+for(const f of files.filter(f=>/_c\.jpg$/.test(f)))if(!existsSync(path.join(site,f.replace('_c.','_n.'))))bad.push(`${f} has no matching _n.jpg`);
+const html=read('index.html');[...html.matchAll(/<script(?![^>]*(?:src|importmap))[^>]*>([\s\S]*?)<\/script>/g)].forEach(([,c],i)=>parse('index.html script '+(i+1),c));
+for(const[,m]of html.matchAll(/(?:src|href)="(?!https?:|data:|#)([^"]+)"/g))if(!existsSync(path.join(site,m)))bad.push(`index.html links to ${m}, which is missing`);
+const size=files.reduce((s,f)=>s+statSync(path.join(site,f)).size,0)/1e6,first=Buffer.byteLength(html)/1e3;if(size>6)bad.push(`the site is ${size.toFixed(1)} MB; the limit is 6 MB`);if(first>80)bad.push(`index.html is ${first.toFixed(0)} KB; the start screen should stay under 80 KB`);
+if(bad.length){console.error('FAILED\n- '+bad.join('\n- '));process.exit(1)}console.log(`All good: ${files.length} files, ${size.toFixed(1)} MB in total, start page ${first.toFixed(0)} KB`);

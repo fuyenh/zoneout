@@ -11,3 +11,5 @@ Everything that ships is in `site/`. There is no build step and no framework: pl
 - On iPhones, sound may only start from a tap, and is taken away in the background. `CTX()`, `wake()` and `resound()` in `app.js` handle that; keep new audio code going through them.
 - The app also runs as a Claude artifact. Anything that needs `window.claude` must have a fallback.
 - Say what you could not test. A simulated phone screen is not a phone, and you cannot hear the sound.
+- Tilt (`tilt.js`) must never move the view suddenly. `tests/tilt.mjs` checks that; keep it passing. iPhones ask for motion access, and only from a tap.
+- Messages (`toast`) stay small and see-through, and never show in full screen.

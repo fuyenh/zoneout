@@ -3,3 +3,4 @@ package-lock.json
 tests/shots/
 .DS_Store
 .vercel/
+shots/

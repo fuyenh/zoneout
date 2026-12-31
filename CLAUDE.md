@@ -13,3 +13,4 @@ Everything that ships is in `site/`. There is no build step and no framework: pl
 - Say what you could not test. A simulated phone screen is not a phone, and you cannot hear the sound.
 - Tilt (`tilt.js`) must never move the view suddenly. `tests/tilt.mjs` checks that; keep it passing. iPhones ask for motion access, and only from a tap.
 - Messages (`toast`) stay small and see-through, and never show in full screen.
+- iPhone Safari never draws a page behind its bars. `edges()` in `index.html` gives each bar the live color of the picture beside it. Pin nothing full width over `.ed`, and give nothing pinned near an edge its own background color. Only a real iPhone shows the result.

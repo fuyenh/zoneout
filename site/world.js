@@ -339,6 +339,12 @@ function frame(st,t,dt,beat){cast=st.elements;{const q=st.drop;G.uDr.value.set(q
   REF.uRef.value=0;REF.uRefT.value=null;const sv0=sea.visible;sea.visible=false;G.uSunV.value.copy(skyU.uSun.value).transformDirection(refCam.matrixWorldInverse);dome.position.copy(refCam.position);renderer.shadowMap.autoUpdate=true;renderer.setRenderTarget(refRT);renderer.render(scene,refCam);renderer.shadowMap.autoUpdate=false;
   sea.visible=sv0;G.uSunV.value.copy(skyU.uSun.value).transformDirection(camera.matrixWorldInverse);dome.position.copy(camera.position);REF.uRefT.value=refRT.texture;REF.uRefV.value=refCam.matrixWorldInverse;REF.uRefP.value=refCam.projectionMatrix;REF.uRefB.value=X.refBlur;REF.uRefR.value=X.refRip}REF.uRef.value=rf>.01?rf:0;
  renderer.setRenderTarget(R.main);renderer.render(scene,camera);renderer.shadowMap.autoUpdate=true;L.focus=lerp(L.focus||18,c.focus,k);post(L);renderer.setRenderTarget(null)}
+/* the color along the top and the bottom of the picture. Asked for in one frame and collected in a later one, so that drawing never waits */
+let eB=null,eS=null,eN=0;
+function edge(){const gl=renderer.getContext?.();if(!gl?.fenceSync)return null;const P=gl.PIXEL_PACK_BUFFER;
+ if(!eS){eN=W*8;eB||=gl.createBuffer();gl.bindBuffer(P,eB);gl.bufferData(P,eN*2,gl.STREAM_READ);gl.readPixels(0,H-3,W,2,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.readPixels(0,1,W,2,gl.RGBA,gl.UNSIGNED_BYTE,eN);gl.bindBuffer(P,null);eS=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();return null}
+ const q=gl.clientWaitSync(eS,0,0);if(q==gl.TIMEOUT_EXPIRED)return null;gl.deleteSync(eS);eS=null;if(q==gl.WAIT_FAILED)return null;
+ const d=new Uint8Array(eN*2);gl.bindBuffer(P,eB);gl.getBufferSubData(P,0,d);gl.bindBuffer(P,null);const o=[[0,0,0],[0,0,0]],n=eN/4;for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)o[i<eN?0:1][k]+=d[i+k]/n;return o}
 /* where does a tap land: nearest grown thing, and the ground under it */
 const rv=new THREE.Vector3();
 function hit(nx,ny,els){rv.set(nx,ny,.5).unproject(camera).sub(camera.position).normalize();let g=null,pr=0;for(let d=1;d<160;d*=1.045){const px=camera.position.x+rv.x*d,py=camera.position.y+rv.y*d,pz=camera.position.z+rv.z*d,h=Math.max(ground(px,pz)*amp,water);if(py<h){const m=(d+pr)/2;g={x:camera.position.x+rv.x*m,z:camera.position.z+rv.z*m,d:m};break}pr=d}
@@ -354,4 +360,4 @@ const M={env,
  set(e){MV.e=e;G.uLM.value=e;lm0=smooth(clamp(e*1.5-lerp(.25,1,G.uMW.value)*.5))},
  end(els){const b=MV.b;for(const m of tiles.values()){if(m.userData.b!==landB)second(m);const A=m.geometry.attributes,P=A.position.array,N=A.normal.array,Q=A.hb.array;for(let i=0,n=Q.length/4;i<n;i++){P[i*3+1]=Q[i*4];N[i*3]=Q[i*4+1];N[i*3+1]=Q[i*4+2];N[i*3+2]=Q[i*4+3]}A.position.needsUpdate=A.normal.needsUpdate=true;m.userData.b=null;m.scale.y=b.amp}
   land=landB;landB=null;lm0=0;G.uLM.value=0;amp=b.amp;empty=b.empty;water=b.water;MV=null;for(const e of els){e.env=null;for(const c of e.cells?.values()||[])for(let i=0;i<c.length;i+=8){c[i+1]=c[i+7];c[i+7]=NaN}for(const q of e.planted||[])q.g=ground(q.x,q.z);e.dirty=true}}};
-return{M,regrow,THREE,renderer,scene,camera,cam,build,strip,tint,portrait,frame,resize,hit,plant,floor,geo,get size(){return[W,H]},loadKit:async()=>readGLB(await(await fetch('kit.glb')).arrayBuffer())}}
+return{M,regrow,THREE,renderer,scene,camera,cam,build,strip,tint,portrait,frame,edge,resize,hit,plant,floor,geo,get size(){return[W,H]},loadKit:async()=>readGLB(await(await fetch('kit.glb')).arrayBuffer())}}

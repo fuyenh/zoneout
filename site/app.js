@@ -220,8 +220,8 @@ addEventListener('keydown',e=>{if(e.key=='Escape'){document.body.classList.remov
 /* ---------- tilt: turn the phone to look around ---------- */
 const tilt=makeTilt(),TK=KEY+'-tilt',canTilt='DeviceOrientationEvent'in window&&matchMedia('(pointer:coarse)').matches;let tiltOn=false,tiltEar=0;try{const v=localStorage.getItem(TK);tiltOn=canTilt&&(v?v=='1':!matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}
 const angle=()=>screen.orientation?.angle??(window.orientation||0),felt=e=>tilt.read(e.alpha,e.beta,e.gamma,angle(),performance.now(),!!g),listen=v=>{if(v&&!tiltEar)addEventListener('deviceorientation',felt);else if(!v&&tiltEar)removeEventListener('deviceorientation',felt);tiltEar=v;tilt.center()};
-/* iPhones ask first, and only from a tap */
-async function tiltAsk(tapped){if(!tiltOn||tiltEar)return;try{const ask=DeviceOrientationEvent.requestPermission;if(ask&&await ask.call(DeviceOrientationEvent)!='granted'){tiltSet(0);if(tapped)toast('Motion is not allowed. Reload the page to be asked again.');return}}catch(e){if(tapped){tiltSet(0);toast('This browser does not share motion.')}return}
+/* phones may ask first, and only from a tap. Only a clear no switches it off: newer Chrome can also answer 'prompt', not decided yet */
+async function tiltAsk(tapped){if(!tiltOn||tiltEar&&tilt.seen)return;try{const ask=DeviceOrientationEvent.requestPermission;if(ask&&await ask.call(DeviceOrientationEvent)=='denied'){tiltSet(0);if(tapped)toast('Motion is not allowed. Reload the page to be asked again.');return}}catch(e){if(tapped){tiltSet(0);toast('This browser does not share motion.')}return}
  if(!tiltOn)return;listen(1);if(tapped){const t=performance.now();setTimeout(()=>{if(tiltOn&&tilt.seen<t){tiltSet(0);toast('This browser does not share motion.')}},1500)}}
 function tiltSet(v){tiltOn=!!v;try{localStorage.setItem(TK,v?'1':'0')}catch(e){}if(!v)listen(0);if(tab=='more'&&!$('panel').hidden)panel()}
 const spun=()=>tilt.center(performance.now()+500);screen.orientation?.addEventListener?.('change',spun);addEventListener('orientationchange',spun);

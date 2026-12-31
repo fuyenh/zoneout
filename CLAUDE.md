@@ -16,6 +16,7 @@ Everything that ships is in `site/`. There is no build step and no framework: pl
 - Every scene has a row in `places.js`, in the order of its menu, and a number in `TRIM` that keeps all scenes equally loud. A new scene needs both. Keep the echo (the 8th number) under .6.
 - Creatures step aside for the camera (`aside()` in `world.js`). A new creature needs its half width in `HALF`.
 - iPhone Safari never draws a page behind its bars. `edges()` in `index.html` gives each bar the live color of the picture beside it. Pin nothing full width over `.ed`, and give nothing pinned near an edge its own background color. Only a real iPhone shows the result.
+- On the start screen, particles (`.fx`) pass in front of the title but behind the buttons, and a dark copy of them (`.sh`) is cut to the letters as their shadow. Fog (`.fg`) stays behind the title.
 - The start screen has its own sound (`ambience.js`), one entry for each place and each kind of particle in `paintWood()`. A new one there needs one here.
 - `site/about.html`, `site/worlds/`, `sitemap.xml` and `robots.txt` are written by `node tools/pages.mjs`. Change the text there, not in the pages. A new or renamed scene needs its line of text there, and a picture (run the Pictures workflow on your branch). Those pages must stay true to what the scenes look and sound like.
 - `/?world=forest&scene=2` opens a place. World pages use these links, so renaming a world changes its address.

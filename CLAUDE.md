@@ -5,7 +5,7 @@ Everything that ships is in `site/`. There is no build step and no framework: pl
 - Never push to `main`. Make a branch, open a pull request, and give the person the Vercel preview link to try on their phone. They decide when to merge.
 - This repository is public. Commit as Fuyen Hsiao <10249927+fuyenh@users.noreply.github.com>, never with a personal email address, and never commit keys or private notes.
 - Run `npm run check` before every push. GitHub runs `npm run smoke` as well, which plays the app in a browser. If you change a button or menu it uses, update `tests/smoke.mjs` in the same pull request.
-- The first screen must stay fast. It is painted by `paintWood()` in `index.html` and moves by CSS only, so that it stays smooth while the 3D world loads. Add no images to it.
+- The first screen must stay fast. It is painted by `paintWood()` in `index.html` and moves by CSS and ready-made animations only, so that it stays smooth while the 3D world loads. Add no images to it.
 - Saved lands live in each visitor's browser, under the keys that start with `growing-world-1`. Never rename the keys. New fields need a default, so that old saves still open.
 - Phones are the main target. Menus are compact, two columns, dark green glass, at least 14 px text. Test at 390 wide.
 - On iPhones, sound may only start from a tap, and is taken away in the background. `CTX()`, `wake()` and `resound()` in `app.js` handle that; keep new audio code going through them.
@@ -16,7 +16,7 @@ Everything that ships is in `site/`. There is no build step and no framework: pl
 - Every scene has a row in `places.js`, in the order of its menu, and a number in `TRIM` that keeps all scenes equally loud. A new scene needs both. Keep the echo (the 8th number) under .6.
 - Creatures step aside for the camera (`aside()` in `world.js`). A new creature needs its half width in `HALF`.
 - iPhone Safari never draws a page behind its bars. `edges()` in `index.html` gives each bar the live color of the picture beside it. Pin nothing full width over `.ed`, and give nothing pinned near an edge its own background color. Only a real iPhone shows the result.
-- On the start screen, particles (`.fx`) pass in front of the title but behind the buttons, and a dark copy of them (`.sh`) is cut to the letters as their shadow. Fog (`.fg`) stays behind the title.
+- On the start screen the title is solid. Near particles (`.fx`) bounce off its letters: `build()` in `paintWood()` works out each path once and hands it over as a finished animation, so it stays smooth while the 3D world loads. Do not move them from a timer or a frame loop. Far rain and snow and fog (`.fg`) stay behind the title, and dark copies (`.sh`) cut to the letters are the shadows.
 - The start screen has its own sound (`ambience.js`), one entry for each place and each kind of particle in `paintWood()`. A new one there needs one here.
 - `site/about.html`, `site/worlds/`, `sitemap.xml` and `robots.txt` are written by `node tools/pages.mjs`. Change the text there, not in the pages. A new or renamed scene needs its line of text there, and a picture (run the Pictures workflow on your branch). Those pages must stay true to what the scenes look and sound like.
 - `/?world=forest&scene=2` opens a place. World pages use these links, so renaming a world changes its address.

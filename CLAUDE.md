@@ -14,3 +14,4 @@ Everything that ships is in `site/`. There is no build step and no framework: pl
 - Tilt (`tilt.js`) must never move the view suddenly. `tests/tilt.mjs` checks that; keep it passing. iPhones ask for motion access, and only from a tap.
 - Messages (`toast`) stay small and see-through, and never show in full screen.
 - Every scene has a row in `places.js`, in the order of its menu, and a number in `TRIM` that keeps all scenes equally loud. A new scene needs both. Keep the echo (the 8th number) under .6.
+- Creatures step aside for the camera (`aside()` in `world.js`). A new creature needs its half width in `HALF`.

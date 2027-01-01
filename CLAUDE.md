@@ -12,7 +12,7 @@ Everything that ships is in `site/`. There is no build step and no framework: pl
 - The app also runs as a Claude artifact. Anything that needs `window.claude` must have a fallback.
 - Say what you could not test. A simulated phone screen is not a phone, and you cannot hear the sound.
 - Tilt (`tilt.js`) must never move the view suddenly. `tests/tilt.mjs` checks that; keep it passing. iPhones ask for motion access, and only from a tap.
-- The player (`#nav`) has three rows, 12 px apart: world and scene with Loop and Shuffle, then play, mute and density, then the four menus. Shuffle is on by itself; Loop stays in the scene and is switched on by Restart and by opening a saved land, so that nothing someone made is replaced. Finer settings are in More, Journey.
+- The player (`#nav`) has three rows, 12 px apart: world and scene with Loop, Sequence and Reset; then play, mute, Density and Random; then the four menus. Loop and Sequence take turns. Loop is switched on by Reset and by opening a saved land, so that nothing someone made is replaced. Random (`SQ.r`) decides what Sequence does: 0 is the order of the menu with each scene as it was drawn, .3 (the start) varies light and weather, above that it jumps, and 1 is wild. Visitors can reorder the worlds and scenes; always read the order from `worlds()` and `scenesOf()`, and keep scene numbers as they are.
 - Messages (`toast`) stay small and see-through, and never show in full screen.
 - Every scene has a row in `places.js`, in the order of its menu, and a number in `TRIM` that keeps all scenes equally loud. A new scene needs both. Keep the echo (the 8th number) under .6.
 - Creatures step aside for the camera (`aside()` in `world.js`). A new creature needs its half width in `HALF`.

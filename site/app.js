@@ -241,7 +241,7 @@ function goTo(){if(M&&!M.run)forget();want=journey();bar()}
 const looping=(v,quiet)=>{SQ.loop=v?1:0;if(M&&!M.run&&!M.go)forget();SQ.from=null;keep();bar();if(!quiet)toast(v?'Loop: staying in this scene':SQ.r<.03?'Sequence: every scene, in order':'Sequence: moving from scene to scene')};
 $('bloop').onclick=()=>looping(1);$('bseq').onclick=()=>looping(0);
 function random(v,quiet){SQ.r=v<.03?0:clamp(v);const e=$('r-random');e.value=SQ.r;e.style.setProperty('--p',SQ.r*100+'%');e.setAttribute('aria-valuetext',!SQ.r?'Off, in order':SQ.r<.35?'Low':SQ.r<.75?'Middle':SQ.r<.97?'High':'Wild');if(quiet)return;if(M&&!M.run&&!M.go)forget();keep()}
-$('r-random').addEventListener('input',e=>random(+e.target.value));$('r-random').addEventListener('change',()=>toast(!SQ.r?'Every scene in order, just as it is':SQ.r<.35?'In order, with changing light and weather':SQ.r<.75?'Jumping to another world now and then':SQ.r<.97?'Jumping often, with surprises':'Anything can happen'));
+$('r-random').addEventListener('input',e=>random(+e.target.value));
 random(SQ.r,1);
 function seq(){if(A.src!='world'||PZ)return;if(want||M?.go&&!M.run)return;if(SQ.from==null||beat<SQ.from-4)SQ.from=Math.floor(beat);const len=SQ.rb*4,d=beat-SQ.from,left=(len-d)*60/cfg.bpm;
  if(SQ.loop){if(d>=len)SQ.from+=len*Math.floor(d/len)}else if(cfg.mstyle==2){if(d>=len)goTo()}else{if(left<3.2&&!M)prepare(journey(),false);if(d>=len&&M&&!M.run)M.go=true}

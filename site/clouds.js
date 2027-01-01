@@ -62,8 +62,8 @@ g=g*uAmp+mix(3.,10.5,smoothstep(7.,42.,d))+(no(p*.045+20.)-.5)*mix(1.,8.,smooths
  const clearM=pass(`void main(){gl_FragColor=vec4(0.,-${REACH}.,-400.,-${REACH}.);}`,{}),clear=()=>run(clearM,spotT);
  /* ---- the rays ---- */
  const bn=new THREE.DataTexture(blue(),BN,BN,THREE.RedFormat);bn.wrapS=bn.wrapT=THREE.RepeatWrapping;bn.needsUpdate=true;
- const U={tD:u(null),tM:u(mapT.texture),tN:u(noiseT.texture),tB:u(bn),uCen:cen,uBo:u(new THREE.Vector3),uFo:u(new THREE.Vector3),uK:u(0),uTime:G.uT,uP:u(new THREE.Vector4),uCM:u(camera.matrixWorld),uCp:u(camera.position),uSun:skyU.uSun,uSunC:u(new THREE.Color),uTop:u(new THREE.Color),uLow:u(new THREE.Color),uTint:u(new THREE.Color(1,1,1)),uGlow:u(new THREE.Color),uHit:u(new THREE.Vector2),uFog:u(new THREE.Color),uDen:u(.003),uYm:u(40),uFr:u(0)};
- const rays=pass(`precision highp sampler3D;uniform sampler2D tD,tB;uniform vec4 uP;uniform mat4 uCM;uniform vec3 uCp,uSun,uSunC,uTop,uLow,uTint,uGlow,uFog;uniform vec2 uHit;uniform float uDen,uYm,uFr;
+ const U={tD:u(null),tM:u(mapT.texture),tN:u(noiseT.texture),tB:u(bn),uCen:cen,uBo:u(new THREE.Vector3),uFo:u(new THREE.Vector3),uK:u(0),uTime:G.uT,uP:u(new THREE.Vector4),uCM:u(camera.matrixWorld),uCp:u(camera.position),uSun:skyU.uSun,uSunC:u(new THREE.Color),uTop:u(new THREE.Color),uLow:u(new THREE.Color),uTint:u(new THREE.Color(1,1,1)),uHeat:u(new THREE.Color()),uGlow:u(new THREE.Color),uHit:u(new THREE.Vector2),uFog:u(new THREE.Color),uDen:u(.003),uYm:u(40),uFr:u(0)};
+ const rays=pass(`precision highp sampler3D;uniform sampler2D tD,tB;uniform vec4 uP;uniform mat4 uCM;uniform vec3 uCp,uSun,uSunC,uTop,uLow,uTint,uGlow,uFog,uHeat;uniform vec2 uHit;uniform float uDen,uYm,uFr;
 `+AIR+`float hg(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(k*sqrt(k));}
 /* how much cloud lies between here and the sun: a few steps, each longer than the last */
 float shade(vec3 p,float j){float s=0.,l=1.1,t=0.;for(int i=0;i<LT;i++){vec3 q=p+uSun*(t+l*(.45+.25*j));vec3 f=form(q,map(q));if(f.x>0.)s+=(i<LT-1?min(1.,body(q,f.x)*1.7):f.x*.45)*l;t+=l;l*=2.3;}return s;}
@@ -78,7 +78,7 @@ for(int i=0;i<32;i++){if(t>=t1||T<.015)break;vec3 p=uCp+r*t;vec4 m=map(p);vec3 f
   /* Beer and Lambert, and a softer second helping for light that has bounced around inside. Fresh edges send less back: that is the powder */
   float b=exp(-a),b2=exp(-a*.2)*.36,pw=mix(1.,1.-exp(-(a+x)*3.2),.5*(.5-.5*c));
   float sky=.35+.65*f.z;vec3 L=uSunC*(b*(ph*.75+.35)*pw+b2*ph2*(.35+.65*f.z))+mix(uLow,uTop,sky)*(.55+.45*exp(-a*.12));
-  L*=uTint;L+=uGlow*mine*(.1+1.1*f.x*f.x)+uTint*uHit.y*exp(-abs(p.z-uHit.x)*.09)*.5;
+  L*=uTint;L+=uHeat*(.1+1.5*(1.-f.z)*(1.-f.z))*(.4+1.2*texture(tN,(p+vec3(0.,uTime*-1.5,0.))/90.).r);L+=uGlow*mine*(.1+1.1*f.x*f.x)+uTint*uHit.y*exp(-abs(p.z-uHit.x)*.09)*.5;
   float w=uDen*(t+dt*j);L=mix(uFog,L,exp(-w*w));S+=T*L*(1.-o);T*=o;}
  t+=dt;}
 /* below the horizon the cloud sea goes on and on */
@@ -102,6 +102,8 @@ T=T<.02?0.:T;gl_FragColor=vec4(S,T);}`.replace(/LT/g,low?'4':'5'),U);
    /* light: the sun of this hour, the sky above, and below a blue gray that never goes black */
    const q=w.light>1?1+(w.light-1)*.6:w.light;U.uSunC.value.copy(G.uSunC.value).multiplyScalar(.8);U.uTop.value.copy(skyU.uTop.value).lerp(skyU.uHor.value,.5).multiplyScalar(.8*q);U.uLow.value.copy(skyU.uHor.value).lerp(skyU.uTop.value,.6).multiplyScalar(.5*q);
    {const b=skyU.uBolt.value.w;if(b>.004)for(const c of[U.uTop.value,U.uLow.value]){c.r+=b*.5;c.g+=b*.6;c.b+=b*.85}}
+   /* fire and lava glow up through the clouds from below */
+   U.uHeat.value.setRGB(1,.3,.05).multiplyScalar(Math.min(1.3,G.uFire.value*.8+G.uLava.value*.6));
    U.uFog.value.copy(fog.color);U.uDen.value=fog.density;
    {const c=U.uTint.value.setRGB(0,0,0),g=U.uGlow.value.setRGB(0,0,0),t=new THREE.Color;let n=0;for(const e of els){const a=(e.spots?.length||0)/5+.01;n+=a;t.set(e.c1);c.r+=t.r*a;c.g+=t.g*a;c.b+=t.b*a;t.set(e.c2).multiplyScalar(a*.5*(e.shape.lit??.4)*e.U.uGlow.value*(1+e.U.uPump.value*G.uBeat.value*.45));g.add(t)}if(n){c.multiplyScalar(1/n);g.multiplyScalar(1/n)}else c.setRGB(1,1,1)}
    U.uHit.value.copy(hit);run(rays,A);mend.uniforms.tC.value=A.texture;run(mend,B);lay.uniforms.tC.value=B.texture;lay.uniforms.tA.value=main.texture;run(lay,out);return out}}}

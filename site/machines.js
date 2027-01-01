@@ -10,7 +10,7 @@ const tint=(c,k)=>mat(c.map((v,i)=>v*(k.length?k[i]:k)),c.m||1),MUD=[.5,.4,.3];
 const P2=(p,q,t)=>p.map((v,i)=>lerp(v,q[i],t));
 
 class Rig extends Mesh{
- constructor(q,O){super();this.q3=q;this.O=O;this.w0=.05;this.w1=.75;this.fine=0;this.alt=0}
+ constructor(q,O){super();this.own=true;this.q3=q;this.O=O;this.w0=.05;this.w1=.75;this.fine=0;this.alt=0}
  /* growth: a machine is put together from the ground up. `stage` sets the time window for the parts that follow; fine parts come a little after what they sit on */
  stage(a,b=a){this.w0=a;this.w1=b}
  when(o){return clamp(lerp(this.w0,this.w1,clamp(o[1]))+.05*vn(o[0]*9+20,o[2]*9+o[1]*5+20)+this.fine*.1,0,1)}

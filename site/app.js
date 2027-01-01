@@ -330,11 +330,12 @@ let modAt=0;
 /* redraw the list only when it is showing and nobody is choosing from it */
 const rows=()=>{if((tab=='music'||tab=='voice')&&!$('panel').hidden&&!held&&!document.activeElement?.dataset?.vo)panel()};
 /* and never under a finger that is moving a slider */
-/* turning: drag up for more and down for less. Everything but the knob steps aside, and a larger copy shows above the finger that covers it */
-$('pb').addEventListener('pointerdown',e=>{const b=e.target.closest('.k'),q=b&&knob[b.dataset.n];if(!q||turn||e.button)return;turn={b,q,v:q.get(),y:e.clientY,x:e.clientX,id:e.pointerId,big:null};try{b.setPointerCapture(e.pointerId)}catch(x){}});
-$('pb').addEventListener('pointermove',e=>{const t=turn;if(!t||e.pointerId!=t.id)return;const d=t.y-e.clientY;if(!t.big){if(Math.abs(d)<5)return;t.y-=Math.sign(d)*5;const r=t.b.getBoundingClientRect(),g=t.big=document.createElement('div');g.id='kbig';g.innerHTML=dial()+`<b>${esc(t.q.n)}</b>`;g.style.left=clamp(r.left+r.width/2,64,innerWidth-64)+'px';g.style.bottom=innerHeight-r.top-4+'px';document.body.append(g);document.body.classList.add('turning');t.b.classList.add('me');paint(g,t.q);return}
- t.q.set(clamp(t.v+d/170));paint(t.b,t.q);paint(t.big,t.q)});
-for(const n of['pointerup','pointercancel','lostpointercapture'])$('pb').addEventListener(n,e=>{const t=turn;if(!t||e.pointerId!=t.id)return;turn=null;t.big?.remove();document.body.classList.remove('turning');t.b.classList.remove('me');if(!t.big&&n=='pointerup'){t.q.tap();if(t.b.isConnected)paint(t.b,t.q)}badge();save();spin()});
+/* turning: drag up for more and down for less. On a phone a finger covers the knob, so the whole panel steps aside and one larger knob shows above
+   the finger. With a mouse nothing is covered: the knob just turns where it is */
+$('pb').addEventListener('pointerdown',e=>{const b=e.target.closest('.k'),q=b&&knob[b.dataset.n];if(!q||turn||e.button)return;turn={b,q,v:q.get(),y:e.clientY,x:e.clientX,id:e.pointerId,big:null,moved:false,touch:small&&e.pointerType!='mouse'};try{b.setPointerCapture(e.pointerId)}catch(x){}});
+$('pb').addEventListener('pointermove',e=>{const t=turn;if(!t||e.pointerId!=t.id)return;const d=t.y-e.clientY;if(!t.moved){if(Math.abs(d)<5)return;t.moved=true;t.y-=Math.sign(d)*5;if(!t.touch)return;const r=t.b.getBoundingClientRect(),g=t.big=document.createElement('div');g.id='kbig';g.innerHTML=dial()+`<b>${esc(t.q.n)}</b>`;g.style.left=clamp(r.left+r.width/2,64,innerWidth-64)+'px';g.style.bottom=innerHeight-r.top-4+'px';document.body.append(g);document.body.classList.add('turning');paint(g,t.q);return}
+ t.q.set(clamp(t.v+d/170));paint(t.b,t.q);if(t.big)paint(t.big,t.q)});
+for(const n of['pointerup','pointercancel','lostpointercapture'])$('pb').addEventListener(n,e=>{const t=turn;if(!t||e.pointerId!=t.id)return;turn=null;t.big?.remove();document.body.classList.remove('turning');if(!t.moved&&n=='pointerup'){t.q.tap();if(t.b.isConnected)paint(t.b,t.q)}badge();save();spin()});
 /* a screen reader's tap has no finger behind it */
 $('pb').addEventListener('click',e=>{const b=e.target.closest('.k'),q=b&&knob[b.dataset.n];if(q&&!e.detail){q.tap();badge();save();spin()}});
 $('pb').addEventListener('keydown',e=>{const b=e.target.closest?.('.k'),q=b&&knob[b.dataset.n],d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key];if(!q||!d)return;e.preventDefault();q.set(clamp(q.get()+d));paint(b,q);badge();save()});

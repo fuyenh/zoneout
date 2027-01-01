@@ -61,11 +61,11 @@ function apply(s){settle(s);for(const e of[...st.elements])drop(e);for(const e o
 let M=null;
 const target=s=>{const w={...BASE,...s.world},v=w.void>.5?1:0,fx={...st.fx};if(lent)for(const k in lent.v)if(fx[k]===lent.v[k])fx[k]=lent.old[k];Object.assign(fx,s.sfx,s.fx);return{b:1,water:w.waterOn&&!v?w.water:-99,amp:v?0:Math.max(.015,w.hills),empty:v,place:fx.place,land:Math.round(w.land||0)}};
 function prepare(s,go){forget();M={s,go,env:target(s),todo:onRails([...s.els]),els:[],t:0,run:false,ready:false};world.M.land(M.env.land)}
-function forget(){if(!M||M.run)return;for(const e of M.els)world.strip(e);world.M.cancel();M=null}
+function forget(){if(!M||M.run)return;for(const e of M.els)world.strip(e);for(const e of M.todo)delete e.pre;world.M.cancel();M=null}
 function begin(){const s=M.s,old=st.elements.filter(e=>e.parts);M.from={world:{...shown.world},cam:{...shown.cam},look:{...(shown.look||st.look)}};const a={...world.M.env(),b:0};settle(s);M.env=target(s);for(const e of old){e.dying=1;e.env=a;e.fade=e.U.uGrow.value;e.f0=e.fade;e.re=null}for(const e of M.els){e.env=M.env;e.fade=0;e.dirty=true;e.id||=Math.random().toString(36).slice(2,9)}
  st.elements=[...M.els,...old];M.run=true;M.t=0;shown.look={...M.from.look};const k=s.front??(cfg.mstyle==1?1:0);for(const e of old)e.U.uFr.value=-k;for(const e of M.els)e.U.uFr.value=k;M.len=s.quick||clamp((s.bars||cfg.mlen)*240/cfg.bpm,.8,40);world.M.begin(a,M.env,k);dock();if(['world','weather','cam','el','pic'].includes(tab))panel();chips();bar();save()}
 const mixAll=(a,b,e,o)=>{for(const n in b)o[n]=typeof b[n]=='string'?(a[n]===b[n]?b[n]:toHex(hex2(a[n]).map((x,i)=>lerp(x,hex2(b[n])[i],e)))):lerp(a[n]??b[n],b[n],e);return o};
-function morph(dt){if(!M)return;if(!M.run){if(M.todo.length){const e=M.todo.shift();world.build(e);e.env=M.env;world.M.prime(e,T);e.cv=document.createElement('canvas');world.portrait(e,e.cv);M.els.push(e)}else if(!M.ready)M.ready=world.M.land(M.env.land);if(!(M.ready&&M.go))return;begin();return}
+function morph(dt){if(!M)return;if(!M.run){if(M.todo.length){if(world.grow(M.todo[0]))return;const e=M.todo.shift();world.build(e);e.env=M.env;world.M.prime(e,T);e.cv=document.createElement('canvas');world.portrait(e,e.cv);M.els.push(e)}else if(!M.ready)M.ready=world.M.land(M.env.land);if(!(M.ready&&M.go))return;begin();return}
  M.t+=dt*(want?4:1);const p=clamp(M.t/M.len),e=p*p*(3-2*p),a=M.from,w=shown.world;
  for(const x of st.elements){if(x.env===M.env)x.fade=clamp((p-.22)/.74);else if(x.f0!=null)x.fade=x.f0*(1-clamp(p/.66))}
  mixAll(a.world,st.world,e,w);if(!a.world.waterOn&&st.world.waterOn)w.waterC=st.world.waterC;else if(a.world.waterOn&&!st.world.waterOn)w.waterC=a.world.waterC;

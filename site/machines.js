@@ -4,16 +4,16 @@
 import {Mesh,clamp,lerp,sstep,add,dot,cross,nrm,side,vn,done} from './mesh.js';
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],TAU=6.28318,SEG=[.8,.4,.22],TH=[0,.055,.16],LIFT=2,DRAW=4;
 /* what a part is made of. ax.y is -(number + how far it looks up to the sky), which the shader reads: 1 takes the color of the object and its rust picture, the others bring their own color */
-const mat=(c,m)=>{const a=[...c];a.m=m;return a};
-const PAINT=mat([1,1,1],1),STEEL=mat([.52,.51,.48],2),BRASS=mat([.5,.31,.09],2),BARE=mat([.25,.225,.2],3),DARK=mat([.06,.063,.068],3),RED=mat([.42,.045,.03],3),RUB=mat([.026,.026,.028],4),GLASS=mat([.045,.075,.09],5),YEL=mat([.55,.32,.035],3);
-const tint=(c,k)=>mat(c.map((v,i)=>v*(k.length?k[i]:k)),c.m||1),MUD=[.5,.4,.3];
+export const mat=(c,m)=>{const a=[...c];a.m=m;return a};
+export const PAINT=mat([1,1,1],1),STEEL=mat([.52,.51,.48],2),BRASS=mat([.5,.31,.09],2),BARE=mat([.25,.225,.2],3),DARK=mat([.06,.063,.068],3),RED=mat([.42,.045,.03],3),RUB=mat([.026,.026,.028],4),GLASS=mat([.045,.075,.09],5),YEL=mat([.55,.32,.035],3);
+export const tint=(c,k)=>mat(c.map((v,i)=>v*(k.length?k[i]:k)),c.m||1),MUD=[.5,.4,.3];
 const P2=(p,q,t)=>p.map((v,i)=>lerp(v,q[i],t));
 
-class Rig extends Mesh{
- constructor(q,O){super();this.q3=q;this.O=O;this.w0=.05;this.w1=.75;this.fine=0;this.alt=0}
+export class Rig extends Mesh{
+ constructor(q,O){super();this.own=true;this.q3=q;this.O=O;this.w0=.05;this.w1=.75;this.fine=0;this.alt=0}
  /* growth: a machine is put together from the ground up. `stage` sets the time window for the parts that follow; fine parts come a little after what they sit on */
  stage(a,b=a){this.w0=a;this.w1=b}
- when(o){return clamp(lerp(this.w0,this.w1,clamp(o[1]))+.05*vn(o[0]*9+20,o[2]*9+o[1]*5+20)+this.fine*.1,0,1)}
+ when(o){const k=9/(this.O.u||1);return clamp(lerp(this.w0,this.w1,clamp(o[1]/(this.O.u||1)))+.05*vn(o[0]*k+20,o[2]*k+o[1]*k*.55+20)+this.fine*.1,0,1)}
  part(o,f){if(!this.hold)this.bt=this.when(o);super.part(o,f)}
  group(o,rg,f){if(!this.hold)this.bt=this.when(o);super.group(o,rg,f)}
  /* a part that only one in three of the machines has, so that neighbors are not twins. n: 0, 1 or 2 */
@@ -21,43 +21,47 @@ class Rig extends Mesh{
  v(p,n,u,v,c=1,g=0){const i=super.v(p,n,u,v,c,g,-(c.m||1));this.gv[i*4+3]+=(this.draw?DRAW:LIFT)+this.alt*10;return i}
  tube(P,R,seg,o={}){const h=this.hold,d=this.draw;if(!h){this.draw=1;o={...o,b0:this.when(P[0]),b1:Math.min(1,this.when(P[0])+.22)}}super.tube(P,R,seg,o);this.draw=d}
  /* all three versions are scaled by the height of the close one, or they would not lie on each other */
- end(k=0){const n=this.count,p=this.p,el=this.O.el||{};if(!k){if(!this.q3||!el.tall){el.tall=0;for(let i=1;i<p.length;i+=3)el.tall=Math.max(el.tall,p[i])}k=1/el.tall}const B=new Map,key=i=>Math.round(p[i*3]*500)+','+Math.round(p[i*3+1]*500)+','+Math.round(p[i*3+2]*500),N=30,ro=new Float32Array(N*N).fill(-9),r=this.O.r||1.2,cell=i=>{const a=Math.floor((p[i*3]/r*.5+.5)*N),b=Math.floor((p[i*3+2]/r*.5+.5)*N);return clamp(a,0,N-1)+N*clamp(b,0,N-1)};
+ end(k=0,oy=0){const U=this.O.u||1,n=this.count,p=this.p,el=this.O.el||{};if(!k){if(!this.q3||!el.tall){el.tall=0;for(let i=1;i<p.length;i+=3)el.tall=Math.max(el.tall,p[i])}k=1/el.tall}const B=new Map,key=i=>(Math.imul(Math.round(p[i*3]*500),73856093)^Math.imul(Math.round(p[i*3+1]*500),19349663)^Math.imul(Math.round(p[i*3+2]*500),83492791))&0x3fffffff,N=30,ro=new Float32Array(N*N).fill(-9),r=this.O.r||1.2,cell=i=>{const a=Math.floor((p[i*3]/r*.5+.5)*N),b=Math.floor((p[i*3+2]/r*.5+.5)*N);return clamp(a,0,N-1)+N*clamp(b,0,N-1)};
   /* which points look at the open sky: the corners of a top are shared with its sides, so that snow can lift both and stays closed */
   for(let i=0;i<n;i++){const t=this.m[i*4+3]==1?0:sstep(.3,.85,this.n[i*3+1]),q=key(i);if(t>(B.get(q)||0))B.set(q,t);const c=cell(i);if(p[i*3+1]>ro[c])ro[c]=p[i*3+1]}
-  for(let i=0;i<n;i++){const t=this.m[i*4+3]==1?0:B.get(key(i))||0,o=this.O.open?1:1-.85*sstep(.08,.2,ro[cell(i)]-p[i*3+1]);this.a[i*2+1]-=.05+.85*t*o}
-  let e=0;for(let i=0;i<p.length;i+=3)e=Math.max(e,Math.hypot(p[i],p[i+2]));return{solid:this.finish(k),leaf:null,r:e*k}}}
+  for(let i=0;i<n;i++){const t=this.m[i*4+3]==1?0:B.get(key(i))||0,o=this.O.open?1:1-.85*sstep(.08*U,.2*U,ro[cell(i)]-p[i*3+1]);this.a[i*2+1]-=.05+.85*t*o}
+  let e=0;for(let i=0;i<p.length;i+=3)e=Math.max(e,Math.hypot(p[i],p[i+2]));return{solid:this.finish(k,oy),leaf:null,r:e*k}}}
 
-/* the kit: parts that machines are made of */
-function kit(q,O={}){const S=new Rig(q,O),th=TH[q]/(O.k||1),sg=n=>Math.max(q?q>1?4:5:6,Math.round(n*SEG[q])),small=s=>s<th;
- const shade=(p,n,c)=>{const d=(O.mud??1)*clamp(sstep(.3,.02,p[1])*(.4+.5*vn(p[0]*13+p[2]*9+40,p[1]*13+p[2]*5+40))),l=(.8+.2*clamp(n[1]*.5+.5))*(.93+.1*vn(p[0]*6+9,p[1]*6+p[2]*6+9)),o=c.map((v,i)=>v*lerp(1,MUD[i],d)*l);o.m=c.m||1;return o};
+/* the kit: parts that machines are made of. O: u how many units one height is (6 when a tunnel of 6 m is built in metres), k how much bigger than usual the whole is, mud, uv, open to the sky, r its radius */
+export function kit(q,O={}){const u=O.u||1,S=new Rig(q,O),th=TH[q]*u/(O.k||1),BV=.011*(O.u?u*.6:1),sg=n=>Math.max(q?q>1?4:5:6,Math.round(n*SEG[q])),small=s=>s<th;
+ const shade=(p,n,c)=>{if(u!=1)p=[p[0]/u,p[1]/u,p[2]/u];const d=(O.mud??1)*clamp(sstep(.3,.02,p[1])*(.4+.5*vn(p[0]*13+p[2]*9+40,p[1]*13+p[2]*5+40))),l=(.8+.2*clamp(n[1]*.5+.5))*(.93+.1*vn(p[0]*6+9,p[1]*6+p[2]*6+9)),o=c.map((v,i)=>v*lerp(1,MUD[i],d)*l);o.m=c.m||1;return o};
  /* worn paint lies on the rusty part of the picture, sound paint on its clean part */
- const uvs=(p,n,rust)=>{const a=n.map(Math.abs),t=a[0]>a[1]&&a[0]>a[2]?[p[2],p[1]]:a[1]>a[2]?[p[0],p[2]]:[p[0],p[1]];if(O.uv)return[t[0]*O.uv+.1,t[1]*O.uv+.7];return rust?[t[0]*2.1+.1,t[1]*2.1+.7]:[.79+t[0]*.36,.4+t[1]*.2]};
+ const uvs=(p,n,rust)=>{const a=n.map(Math.abs),t=a[0]>a[1]&&a[0]>a[2]?[p[2],p[1]]:a[1]>a[2]?[p[0],p[2]]:[p[0],p[1]];if(O.uv)return[t[0]*O.uv+.1,t[1]*O.uv+.7];if(u!=1){t[0]/=u;t[1]/=u}return rust?[t[0]*2.1+.1,t[1]*2.1+.7]:[.79+t[0]*.36,.4+t[1]*.2]};
  const K={S,q,
  v:(p,n,c,g=0,rust=0)=>{const[u,v]=uvs(p,n,rust);return S.v(p,n,u,v,shade(p,n,c),g)},
  fine(f){S.fine++;f();S.fine--},
  f(P,{c=PAINT,g=0,rust=0}={}){const n=nrm(cross(add(P[1],P[0],-1),add(P[2],P[0],-1))),b=P.map(p=>K.v(p,n,c,g,rust));for(let i=2;i<P.length;i++)S.i.push(b[0],b[i-1],b[i])},
+ /* a flat face that looks along n, whichever way its corners were given */
+ pane(P,n,o){if(dot(cross(add(P[1],P[0],-1),add(P[2],P[0],-1)),n)<0)P=[...P].reverse();if(S.hold)K.f(P,o);else S.part(P.reduce((a,p)=>add(a,p,1/P.length),[0,0,0]),()=>K.f(P,o))},
+ /* a beam along the line, in pieces short enough to follow its bends. x is its middle, y its foot */
+ long(x,y,w,h,L,c=PAINT,{n=0,g=0,z=0,top=1,bot=1}={}){if(small(Math.max(w,h)*3))return;n=n||Math.max(1,Math.round(L/[3,6,6][q]));const a=x-w/2,b=x+w/2,t=y+h;for(let i=0;i<n;i++){const p=z-L/2+i*L/n,e=p+L/n,o={c,g};S.part([x,y,(p+e)/2],()=>{if(w>0||h>0){if(h>0){K.pane([[a,y,p],[a,y,e],[a,t,e],[a,t,p]],[-1,0,0],o);K.pane([[b,y,p],[b,y,e],[b,t,e],[b,t,p]],X,o)}if(top&&w>0)K.pane([[a,t,p],[a,t,e],[b,t,e],[b,t,p]],Y,o);if(bot&&w>0&&q<2)K.pane([[a,y,p],[a,y,e],[b,y,e],[b,y,p]],[0,-1,0],o)}})}},
  /* skin through a row of sections {o,u,v,a,b,e}: a and b are the half sizes, e the worn bevel */
  loft(Q,o={}){let L=0;for(const s of Q)L=Math.max(L,Math.hypot(...add(s.o,Q[0].o,-1))*.7,s.a,s.b);if(small(L*2))return;const z=add(Q[Q.length-1].o,Q[0].o,-1);if(dot(cross(Q[0].u,Q[0].v),z)<0)Q=Q.map(s=>({...s,v:s.v.map(x=>-x)}));if(q>1&&Q.length>4)Q=Q.filter((_,i)=>i%2==0||i==Q.length-1);
-  const bev=!q&&Math.min(Q[0].a,Q[0].b,Q[Q.length-1].a)>.011,c=o.c||PAINT,edge=(o.wear??.4)&&(c.m||1)==1?tint(c,1+.35*(o.wear??.4)):tint(c,1.15);
+  const bev=!q&&Q[0].e>0&&Math.min(Q[0].a,Q[0].b,Q[Q.length-1].a)>.011,c=o.c||PAINT,edge=(o.wear??.4)&&(c.m||1)==1?tint(c,1+.35*(o.wear??.4)):tint(c,1.15);
   S.part(Q[0].o,()=>{const pts=Q.map(({o,u,v,a,b,e})=>(bev?[[a-e,-b],[a,-b+e],[a,b-e],[a-e,b],[-a+e,b],[-a,b-e],[-a,-b+e],[-a+e,-b]]:[[a,-b],[a,b],[-a,b],[-a,-b]]).map(([x,y])=>add(add(o,u,x),v,y))),n=pts[0].length;for(let i=1;i<pts.length;i++)for(let k=0;k<n;k++){const m=(k+1)%n;K.f([pts[i-1][k],pts[i-1][m],pts[i][m],pts[i][k]],{...o,c:bev&&k%2==0?edge:c})}K.f(pts[pts.length-1],o);K.f([...pts[0]].reverse(),o)})},
  /* block between two corners, with bevelled ends */
- box(x0,x1,y0,y1,z0,z1,e=.01,o={}){if(x0>x1)[x0,x1]=[x1,x0];if(z0>z1)[z0,z1]=[z1,z0];const c=[0,(y0+y1)/2,(z0+z1)/2],a=(y1-y0)/2,b=(z1-z0)/2,s=(x,k)=>({o:[x,c[1],c[2]],u:Y,v:Z,a:a-k,b:b-k,e}),bev=!q&&Math.min(a,b,(x1-x0)/2)>.011;K.loft(bev?[s(x0,e),s(x0+e,0),s(x1-e,0),s(x1,e)]:[s(x0,0),s(x1,0)],o)},
+ box(x0,x1,y0,y1,z0,z1,e=.01*u,o={}){if(x0>x1)[x0,x1]=[x1,x0];if(z0>z1)[z0,z1]=[z1,z0];const c=[0,(y0+y1)/2,(z0+z1)/2],a=(y1-y0)/2,b=(z1-z0)/2,s=(x,k)=>({o:[x,c[1],c[2]],u:Y,v:Z,a:a-k,b:b-k,e}),bev=!q&&e>0&&Math.min(a,b,(x1-x0)/2)>BV;K.loft(bev?[s(x0,e),s(x0+e,0),s(x1-e,0),s(x1,e)]:[s(x0,0),s(x1,0)],o)},
  /* the same, standing up: middle, two heights, width and depth */
  slab(x,z,y0,y1,w,d,e,o={}){K.loft([{o:[x,y0,z],u:Z,v:X,a:d/2,b:w/2,e},{o:[x,y1,z],u:Z,v:X,a:d/2,b:w/2,e}],o)},
- post(x,z,S2,o={}){K.loft(S2.map(([y,w,d,dx=0])=>({o:[x+dx,y,z],u:Z,v:X,a:d,b:w,e:o.e||.01})),o)},
+ post(x,z,S2,o={}){K.loft(S2.map(([y,w,d,dx=0])=>({o:[x+dx,y,z],u:Z,v:X,a:d,b:w,e:o.e||.01*u})),o)},
  beam(a,b,w,h,o={}){const d=nrm(add(b,a,-1)),v=Math.abs(d[1])>.95?Z:Y,u=nrm(cross(v,d));K.loft([a,b].map(p=>({o:p,u,v:cross(d,u),a:w/2,b:h/2,e:Math.min(w,h)*.18})),o)},
  /* turned part: profile of [radius, height, color, glow] around an axis; sm rounds it off */
  turn(o,ax,pr,seg,{c=PAINT,g=0,sm=false,rust=0}={}){let R=0,lo=9,hi=-9;for(const p of pr){R=Math.max(R,p[0]);lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}if(small(Math.max(R*2,hi-lo)))return;if(q&&pr.length>7){const n=pr.length-1,m=q>1?5:8;pr=Array.from({length:m+1},(_,i)=>pr[Math.round(i/m*n)])}seg=sg(seg);const d=nrm(ax),f=side(d),b=cross(d,f);
   S.part(o,()=>{const e=pr.slice(1).map((p,i)=>nrm([p[1]-pr[i][1],pr[i][0]-p[0],0])),ring=(p,n)=>{const row=[];for(let k=0;k<=seg;k++){const h=k/seg*TAU,w=add(f.map(v=>v*Math.cos(h)),b,Math.sin(h)),a=add(add(o,d,p[1]),w,p[0]),N=nrm(add(w.map(v=>v*n[0]),d,n[1])),cc=p[2]||c,uv=(cc.m||1)==1?(rust||O.uv?[k/seg*Math.max(1,Math.round(R*9)),p[1]*2.1+p[0]*1.4]:[.79+.06*Math.sin(h),.45+(p[1]+p[0])*.12]):[0,0];row.push(S.v(a,N,uv[0],uv[1],shade(a,N,cc),p[3]??g))}return row};
    for(let i=1;i<pr.length;i++){const a=e[i-1],l=sm&&i>1?nrm(add(a,e[i-2])):a,h=sm&&i<pr.length-1?nrm(add(a,e[i])):a,A=ring(pr[i-1],l),B=ring(pr[i],h);for(let k=0;k<seg;k++)S.quad(A[k],A[k+1],B[k+1],B[k])}})},
- can(a,ax,r,l,seg,{c=PAINT,g=0,rust=0,e=Math.min(.14*r,l*.3)}={}){K.turn(a,ax,q||r<.03?[[1e-4,0],[r,0],[r,l],[1e-4,l]]:[[1e-4,0],[r-e,0],[r,e],[r,l-e],[r-e,l],[1e-4,l]],seg,{c,g,rust})},
+ can(a,ax,r,l,seg,{c=PAINT,g=0,rust=0,e=Math.min(.14*r,l*.3)}={}){K.turn(a,ax,q||r<.03*u?[[1e-4,0],[r,0],[r,l],[1e-4,l]]:[[1e-4,0],[r-e,0],[r,e],[r,l-e],[r-e,l],[1e-4,l]],seg,{c,g,rust})},
  ball:(o,r,{c=PAINT,g=0,seg=12}={})=>K.turn(o,Y,Array.from({length:7},(_,i)=>[Math.sin(i/6*3.14159)*r+1e-4,-Math.cos(i/6*3.14159)*r]),seg,{c,g,sm:true}),
  pin:(p,r,w,c=DARK)=>K.can(add(p,Z,-w/2),Z,r,w,12,{c}),
  bolt(p,n,r,c=BARE){if(q)return;const d=nrm(n),f=side(d),b=cross(d,f);S.fine++;S.part(p,()=>{const t=K.v(add(p,d,r*.9),d,c),ids=[];for(let i=0;i<5;i++){const a=i/5*TAU,w=add(f.map(v=>v*Math.cos(a)),b,Math.sin(a));ids.push(K.v(add(p,w,r),nrm(add(w,d,.6)),tint(c,.8)))}for(let i=0;i<5;i++)S.i.push(ids[i],ids[(i+1)%5],t)});S.fine--},
  /* a ring of bolts around a flange */
  bolts(o,ax,R,n,r,c=BARE){if(q)return;const d=nrm(ax),f=side(d),b=cross(d,f);for(let k=0;k<n;k++){const a=(k+.5)/n*TAU;K.bolt(add(add(o,f,Math.cos(a)*R),b,Math.sin(a)*R),d,r,c)}},
- rod(a,b,r,c=PAINT,seg=5){if(small(Math.hypot(...add(b,a,-1)))||q>1&&r*(O.k||1)<.006)return;S.tube([a,b],[r,r],Math.max(3,Math.round(seg*[1,.7,.6][q])),{uv:2,c:()=>c})},
- line:(P,r,c=DARK,seg=5)=>{if(q>1&&r*(O.k||1)<.01)return;S.tube(P,P.map(()=>r),q?3:seg,{uv:2,c:()=>c})},
+ rod(a,b,r,c=PAINT,seg=5){if(small(Math.hypot(...add(b,a,-1)))||q>1&&r*(O.k||1)/u<.006)return;S.tube([a,b],[r,r],Math.max(3,Math.round(seg*[1,.7,.6][q])),{uv:2,c:()=>c})},
+ line:(P,r,c=DARK,seg=5)=>{if(q>1&&r*(O.k||1)/u<.01)return;S.tube(P,P.map(()=>r),q?3:seg,{uv:2,c:()=>c})},
  hose(P,r,c=RUB){const m=q?q>1?1:2:4,Q=[];for(let i=0;i<P.length-1;i++)for(let k=0;k<m;k++){const t=k/m,a=P[Math.max(0,i-1)],b=P[i],e=P[i+1],h=P[Math.min(P.length-1,i+2)];Q.push([0,1,2].map(j=>.5*(2*b[j]+(e[j]-a[j])*t+(2*a[j]-5*b[j]+4*e[j]-h[j])*t*t+(3*b[j]-a[j]-3*e[j]+h[j])*t*t*t)))}Q.push(P[P.length-1]);K.line(Q,r,c,5)},
  /* pipe with rounded bends; fl lists the joints: [which length, how far along it] */
  pipe(P,r,fl=[],{c=PAINT,cap=true,n=12,rust=0}={}){const Q=[P[0]],m=[5,2,1][q];for(let i=1;i<P.length-1;i++){const k0=Math.min(r*2.4,Math.hypot(...add(P[i-1],P[i],-1))*.48),k1=Math.min(r*2.4,Math.hypot(...add(P[i+1],P[i],-1))*.48),a=add(P[i],nrm(add(P[i-1],P[i],-1)),k0),b=add(P[i],nrm(add(P[i+1],P[i],-1)),k1);for(let k=0;k<=m;k++){const t=k/m;Q.push([0,1,2].map(j=>(1-t)**2*a[j]+2*t*(1-t)*P[i][j]+t*t*b[j]))}}Q.push(P[P.length-1]);S.tube(Q,Q.map(()=>r),sg(n),{uv:rust?2.6:1.1,c:()=>c,cap});

@@ -488,7 +488,7 @@ function organic(dt){for(const e of st.elements){if(e.guest&&e.done&&!e.dying)e.
 
 /* ---------- loop ---------- */
 /* soft clouds cost the most. Too slow for a while: first smaller, then the solid ones, until the page is opened again. Photographs always get them */
-let vcl=2,lag=0;const vapors=()=>world.softness(STILL||cfg.q?vcl:0),thin=dt=>{if(STILL||!world.soft||fps>=46){lag=0;return}lag+=dt;if(lag>2){lag=0;fps=60;vcl--;vapors()}};
+let vcl=2,lag=0;const vapors=()=>world.softness(STILL||cfg.q?vcl:0),/* a slow phone: first the soft clouds get coarser, then machines are drawn in full only from closer by */thin=dt=>{const so=world.soft;if(STILL||fps>=46||!so&&fineN>2){lag=0;return}lag+=dt;if(lag>2){lag=0;fps=60;if(so){vcl--;vapors()}else world.detail([1,.72,.5,.34][++fineN])}};let fineN=0
 let scale=1,slow=0,fps=60;const size=()=>world.resize(cv.clientWidth||innerWidth,cv.clientHeight||innerHeight,[.6,.85,1.25][cfg.q]*scale*Math.min(devicePixelRatio||1,cfg.q==2?1.6:1.25)/(low?1.1:1));
 /* sliders glide: the scene follows the panel a moment later */
 const shown={world:null,cam:null,fx:{...FX}},FSNAP=new Set(['pix','pixN','grid','place','ntype','lineC','nglowC']);const COL=new Set(['tint','waterC','airC','gridC','hazeC']),SNAP=new Set(['land','void','waterOn','air','g1','g2','g3']);

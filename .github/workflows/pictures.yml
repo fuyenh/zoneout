@@ -2,6 +2,10 @@ name: Pictures
 # Photographs every scene for the world pages and saves them to the branch it runs on.
 on:
   workflow_dispatch:
+    inputs:
+      world:
+        description: Only this world (empty takes them all)
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -11,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        world: [Forest, Reef, City, Ruins, Crystals, Blossom, Space, Volcano, Abandoned factory, Snow mountain, New York subway, Icy tundra]
+        world: ${{ fromJSON(inputs.world && format('["{0}"]', inputs.world) || '["Forest", "Reef", "City", "Ruins", "Crystals", "Blossom", "Space", "Volcano", "Abandoned factory", "Snow mountain", "New York subway", "Icy tundra", "Clouds"]') }}
         scenes: ['0,1,2', '3,4']
     steps:
       - uses: actions/checkout@v5

@@ -26,7 +26,9 @@ h2{margin:0;font-size:21px;line-height:1.15}h3{margin:14px 0 4px;font-size:16px}
    strips carry the color of the picture beside them, and the picture melts into it. Nothing pinned full width may sit on top of them. */
 .ed,.ml{display:none;left:0;right:0;pointer-events:none;transition:background-color .3s linear}.bars :is(.ed,.ml){display:block}.ed{position:fixed;z-index:60;height:6px}.ml{position:fixed;z-index:1;height:64px;-webkit-mask:linear-gradient(#000,#0009 30%,#0003 65%,#0000);mask:linear-gradient(#000,#0009 30%,#0003 65%,#0000)}:is(.ed,.ml).t{top:0}:is(.ed,.ml).b{bottom:0}.ml.b{transform:scaleY(-1)}#wait .ml{position:absolute;z-index:0}
 /* opened from the Home Screen there are no bars; 100% stops short of the bottom there, 100vh does not */
-@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}</style>
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}#wait,#c{bottom:auto!important;height:100vh!important}}
+/* whatever the phone makes of the height, the player never shows while the start screen is up */
+#wait:not([hidden],.go)~:is(#top,#nav,#panel,#tray){visibility:hidden}</style>
 <script>{const n=navigator,u=n.userAgent;let own=true;try{own=top===self}catch(e){own=false}if(/iPhone|iPod/.test(u)&&!/CriOS|FxiOS|EdgiOS/.test(u)&&!n.standalone&&own)document.documentElement.classList.add('bars');
 let was='';window.edges=(t,b)=>{const c=[t,b].map(v=>`rgb(${v.map(Math.round)})`);if(was==c+'')return;was=c+'';for(const e of document.querySelectorAll('.t.ed,.t.ml'))e.style.backgroundColor=c[0];for(const e of document.querySelectorAll('.b.ed,.b.ml'))e.style.backgroundColor=c[1];document.body.style.backgroundColor=c[0];document.querySelector('meta[name=theme-color]').content=c[0]}}</script>
 <script>/* counts visits, without cookies. Only on the real site: not in Claude, on a test link or on your own machine */

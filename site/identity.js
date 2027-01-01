@@ -65,23 +65,25 @@ export const IDENTITY={
   row([94,106],['major','penta'],[40,45],'waltz',2,['mallet','string','pad','flute','string','shake'],[18,24,30],[5,7,[2,2,4,4,8],24],mix(GARDEN,{pad:{br:-.1}}),1,.9)]};
 export const identOf=(world,scene)=>IDENTITY[world]?.[scene]||null;
 
-/* The ground: the one sound that belongs to no object. It starts close to a bare sine and turns into what the place is made of.
-   One row for every scene of every world: [material, octaves up or down, how bright, how long]. The materials are made in ground(), in sound.js */
+/* The low bass that belongs to no object and keeps time until a beat or a bass comes. Always soft, low and plain: only its color and its rhythm differ.
+   One row for every scene of every world: [color, rhythm, how open, how long]. The colors are made in under(), in sound.js */
 export const GROUND={
- Forest:[['wood',0,.4,1],['wood',-1,.2,1.6],['string',0,.35,1],['drop',1,.5,1],['reed',0,.15,1.3]],
- Reef:[['drop',0,.4,1],['choir',0,.3,1.4],['wave',0,.15,1.8],['stone',0,.3,1.4],['drop',1,.6,.8]],
- City:[['neon',0,.5,.8],['keys',0,.4,1],['neon',0,.15,1.5],['rail',0,.4,1],['neon',1,.8,.7]],
- Ruins:[['stone',0,.5,1],['reed',0,.4,1.1],['stone',1,.3,1.5],['reed',0,.7,1],['stone',0,.15,1.8]],
- Crystals:[['ice',0,.5,1],['glass',0,.4,1.2],['ice',1,.8,.9],['radio',1,.5,1.3],['drop',1,.8,1]],
- Blossom:[['string',0,.4,1],['wood',1,.5,.7],['flute',0,.3,1.3],['wood',0,.7,.8],['string',1,.6,.9]],
- Space:[['radio',0,.4,1.2],['ice',1,.3,1.6],['wave',0,.5,1.8],['neon',1,.35,.8],['radio',0,.1,1]],
- Volcano:[['ember',0,.5,1.1],['ember',0,.25,1.6],['wind',0,.3,1.3],['stone',0,.8,1],['ember',0,.8,.9]],
- 'Abandoned factory':[['iron',0,.4,1.2],['wave',0,.3,1.4],['ember',0,.6,1],['iron',0,.15,1.7],['iron',1,.6,.9]],
- 'Snow mountain':[['flute',0,.15,1.2],['wind',1,.5,1.4],['glass',0,.2,1.7],['ice',0,.35,1.3],['choir',0,.5,1.2]],
- 'New York subway':[['rail',0,.6,.8],['iron',1,.3,1],['reed',0,.55,1.1],['drop',0,.2,1.3],['rail',1,.35,1]],
- 'Icy tundra':[['ice',0,.2,1.5],['wind',0,.6,1.3],['ice',1,.5,1.1],['glass',0,.6,1.5],['stone',1,.6,1.2]],
- Clouds:[['choir',0,.25,1.5],['wind',1,.25,1.2],['flute',0,.45,1],['wave',0,.6,1.6],['choir',1,.5,1.3]]};
-export const MATERIALS=['wood','string','drop','reed','choir','wave','stone','neon','keys','rail','ice','glass','radio','ember','wind','iron','flute'];
+ Forest:[['pluck',1,.4,1],['round',0,.3,1.4],['pluck',3,.5,.9],['tube',2,.3,1.1],['soft',0,.2,1.5]],
+ Reef:[['round',0,.4,1.4],['soft',0,.3,1.6],['deep',0,.2,1.8],['round',1,.2,1.3],['soft',1,.5,1]],
+ City:[['warm',3,.5,.8],['pluck',2,.6,.9],['drift',0,.3,1.6],['warm',2,.3,1],['hollow',4,.5,.6]],
+ Ruins:[['hollow',0,.3,1.3],['tube',1,.4,1],['soft',2,.3,1.3],['hollow',5,.4,1],['deep',0,.3,1.6]],
+ Crystals:[['tube',1,.6,1.1],['tube',0,.4,1.4],['round',2,.5,.9],['drift',0,.2,1.5],['soft',5,.5,1]],
+ Blossom:[['pluck',0,.5,1.2],['pluck',5,.6,.8],['round',0,.5,1.5],['pluck',2,.3,1],['soft',2,.6,.9]],
+ Space:[['drift',0,.4,1.7],['round',5,.2,1.6],['drift',1,.3,1.4],['warm',4,.4,.6],['deep',5,.3,1.5]],
+ Volcano:[['deep',1,.4,1.3],['drift',0,.5,1.5],['deep',0,.4,1.7],['hollow',1,.2,1.2],['warm',5,.3,1.2]],
+ 'Abandoned factory':[['hollow',2,.5,.9],['drift',5,.2,1.4],['warm',1,.4,1],['hollow',0,.5,1.4],['tube',5,.3,1.1]],
+ 'Snow mountain':[['soft',0,.4,1.4],['deep',0,.5,1.5],['tube',0,.2,1.6],['round',1,.5,1.1],['soft',5,.3,1.3]],
+ 'New York subway':[['warm',6,.5,.7],['hollow',3,.4,.8],['tube',2,.5,1],['drift',1,.2,1.3],['pluck',6,.5,.8]],
+ 'Icy tundra':[['tube',5,.4,1.3],['drift',0,.3,1.4],['round',0,.2,1.7],['soft',1,.3,1.3],['deep',5,.2,1.4]],
+ Clouds:[['soft',0,.5,1.6],['round',2,.4,1.1],['pluck',1,.3,1.2],['deep',1,.3,1.4],['round',5,.3,1.3]]};
+export const COLORS=['round','soft','pluck','warm','hollow','tube','deep','drift'];
+/* by the quarter of a bar of 4/4, and by the half beat of one of 3/4 or 6/8 */
+export const RHYTHMS=[['x...............','x...........'],['x.......o.......','x.....o.....'],['x.....o.........','x.......o...'],['x.....o...o.....','x...o...o...'],['x...o...x...o...','x...o...o...'],['x.........o.....','x.........o.'],['x..o..o...x.....','x.....o.o...']];
 export const groundOf=(world,scene)=>GROUND[world]?.[scene]||null;
 /* out of a saved land; null is the plain sine of older ones */
-export const cleanGround=g=>Array.isArray(g)&&g.length==4&&MATERIALS.includes(g[0])&&g.slice(1).every(x=>typeof x=='number'&&isFinite(x))?[g[0],Math.max(-1,Math.min(1,Math.round(g[1]))),Math.max(0,Math.min(1,g[2])),Math.max(.3,Math.min(2.5,g[3]))]:null;
+export const cleanGround=g=>Array.isArray(g)&&g.length==4&&COLORS.includes(g[0])&&g.slice(1).every(x=>typeof x=='number'&&isFinite(x))?[g[0],Math.max(0,Math.min(RHYTHMS.length-1,Math.round(g[1]))),Math.max(0,Math.min(1,g[2])),Math.max(.3,Math.min(2.5,g[3]))]:null;

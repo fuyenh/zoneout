@@ -4,8 +4,8 @@
 import {rng,clamp,lerp} from './mesh.js';
 import {SCALES,FEELS,identOf,WAVESOF} from './identity.js';
 const mod=(a,n)=>((a%n)+n)%n,one=(a,r)=>a[r()*a.length|0],DRUMS=['beat','clap','hat','shake','drum','bass'],TONE=['br','len','ec','wob','grit','busy','vol','pi'];
-export const LEADS=['pluck','bell','voice','arp','horn','zap','string','mallet','keys','flute','glass','metal'];
-const KIT=['beat','clap','hat','shake','drum'],BED=['pad','grain','glass','horn'];
+export const LEADS=['pluck','bell','voice','arp','horn','zap','string','mallet','keys','flute','glass','metal','reed','tine','drip','glide','pipe'];
+const KIT=['beat','clap','hat','shake','drum'],BED=['pad','grain','glass','horn','gong','pipe'];
 
 /* a tune of 3 to 7 notes: mostly steps, one or two leaps, from and to a note of the chord. [when, which note, how long] */
 export function motif(r,row,bar,ch,n){const[a,b,lens,]=row.tune,count=a+(r()*(b-a+1)|0),max=bar*2,home=ch.filter(c=>c<=n+1);
@@ -91,7 +91,7 @@ export const chordAt=(S,bar)=>{const i=Math.floor(bar/S.cb);return S.pr[Math.flo
 export const loopOf=(S,v)=>S.loops[mod(v.seed,S.loops.length)];
 
 /* deal the voices of a scene: its own players, the first of them first, each to the object that suits it best */
-const SUITS={big:['bass','pad','beat','horn','drum','glass'],mid:['pluck','drum','clap','bell','arp','voice','string','keys','metal','mallet','glass'],many:['hat','shake','arp','pluck','bell','grain','mallet','string'],live:['voice','bell','pluck','arp','zap','flute','grain','keys']};
+const SUITS={big:['bass','pad','beat','horn','drum','glass','gong','pipe'],mid:['pluck','drum','clap','bell','arp','voice','string','keys','metal','mallet','glass','reed','tine','pipe','drip'],many:['hat','shake','arp','pluck','bell','grain','mallet','string','tine','drip'],live:['voice','bell','pluck','arp','zap','flute','grain','keys','glide','reed']};
 export function cast(list,names,R){const out=list.map(q=>q.snd||null),left=[...names];for(const v of out){const i=v?left.indexOf(v.k):-1;if(i>=0)left.splice(i,1)}
  let free=out.map((v,i)=>v?-1:i).filter(i=>i>=0);const more=names.filter(k=>LEADS.includes(k));
  while(free.length){const k=left.length?left.shift():one(more,R),fit=free.filter(i=>SUITS[list[i].size]?.includes(k)),i=one(fit.length?fit:free,R),w=WAVESOF[k]||['sine','triangle','sawtooth','square'];out[i]={k,w:one(w,R),seed:R()*1e6|0};free=free.filter(x=>x!=i)}

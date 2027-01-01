@@ -10,7 +10,7 @@ const toast=(m,act)=>{if(document.body.classList.contains('clean'))return;if(!ac
 
 /* ---------- worlds ---------- */
 const E=(kind,seed,p={},x={})=>{const e=rollElement(kind,seed);Object.assign(e.p,p);const{shape,...r}=x;Object.assign(e,r);if(shape)Object.assign(e.shape,shape);return e};
-const BASE={time:.5,tint:'#ffffff',clouds:.45,fog:.35,light:1,wind:1,hills:1,waterOn:0,water:.55,waterC:'#1f4a52',g1:'#6c7a3e',g2:'#8d8573',g3:'#8f7a58',grid:0,gridC:'#ff3d7f',air:0,airAmt:.5,airC:'#ffffff',snow:0,lava:0,void:0,stars:0,nebula:0,nebC:'#2f7fd6',land:0,sunDir:0,windDir:70,gust:.35,rain:0,snowfall:0,thunder:0,fire:0,haze:0,hazeC:'#e6cfae',mist:0,indoor:0,puff:0,vol:0};
+const BASE={time:.5,tint:'#ffffff',clouds:.45,fog:.35,light:1,wind:1,hills:1,waterOn:0,water:.55,waterC:'#1f4a52',g1:'#6c7a3e',g2:'#8d8573',g3:'#8f7a58',grid:0,gridC:'#ff3d7f',air:0,airAmt:.5,airC:'#ffffff',snow:0,lava:0,void:0,stars:0,nebula:0,nebC:'#2f7fd6',land:0,sunDir:0,windDir:70,gust:.35,rain:0,snowfall:0,thunder:0,fire:0,haze:0,hazeC:'#e6cfae',mist:0,indoor:0,puff:0,vol:0,sea:0};
 const CAM={speed:7,alt:3.6,side:0,yaw:0,pitch:0,fov:62,sway:1,bounce:.3,focus:16},LOOK={bloom:.9,exposure:1,contrast:1.05,saturation:1.08,hue:0,ao:.8,dof:.14,rays:.9,vignette:.4,grain:.25,fringe:.2,kaleido:0,mirror:0,fade:1};
 const FX={grid:0,cell:3,line:1.4,lineC:'#5cf2cf',place:0,noise:0,ntype:0,nscale:2,nspeed:.6,nglow:0,nglowC:'#ffb35c',iri:0,iriS:1,wave:0,wlen:26,ripple:0,glitch:0,slice:0,static:0,beat:0,toon:0,ink:.6,paint:.6,pix:0,pixN:144,pixD:.7,pixG:.4,ref:.5,refBlur:.35,refRip:.35};
 const KEEP=()=>({lineC:st.fx.lineC,nglowC:st.fx.nglowC,ref:st.fx.ref,refBlur:st.fx.refBlur,refRip:st.fx.refRip,...Object.fromEntries(ART.map(k=>[k,st.fx[k]]))});

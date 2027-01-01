@@ -10,12 +10,12 @@ export function blue(n=BN){const E=new Float32Array(n*n),o=new Uint8Array(n*n),r
  for(let k=0;k<n*n;k++){let b=0;for(let i=1;i<n*n;i++)if(E[i]<E[b])b=i;o[b]=Math.floor(k/(n*n)*256);for(const[x,y,e]of K)E[((b/n|0)+y+n)%n*n+(b%n+x+n)%n]+=e;E[b]=1e9}return o}
 /* the density of the air at a point. inside: metres inside the smooth outline of a cloud or of the vapor on the ground */
 const AIR=`uniform sampler2D tM;uniform sampler3D tN;uniform vec3 uCen,uBo,uFo;uniform float uK,uTime;
-float fall=1.;
+float fall=1.,own=1.;/* own: 1 in a cloud, less in the vapor on the ground, which has no light of its own */
 vec4 map(vec3 p){return texture2D(tM,(p.xz-uCen.xy)/${SIDE}.+.5);}
 /* x: how deep inside, 0..1. y: metres of empty air around. z: height in the cloud, 0..1 */
 vec3 form(vec3 p,vec4 m){float h=max(m.y-m.z,.1),a=min(m.w,m.y-p.y),b=p.y-m.z,f=m.x-p.y,far=smoothstep(${SIDE/2}.,${SIDE/2-34}.,length(p.xz-uCen.xy));
  float c=clamp(a/clamp(h*.5,3.,15.),0.,1.)*smoothstep(0.,1.1,b),g=clamp(f/7.,0.,.85);
- return vec3(max(c,g)*far*uK,min(max(-a,-b),-f*fall),c>g?clamp(b/h,0.,1.):clamp(1.05-f*.11,.25,1.));}
+ own=c>g?1.:.12;return vec3(max(c,g)*far*uK,min(max(-a,-b),-f*fall),c>g?clamp(b/h,0.,1.):clamp(1.05-f*.11,.25,1.));}
 float cut(float v,float lo){return clamp((v-lo)/max(1.-lo,.001),0.,1.);}
 /* only the body: enough for the light */
 float body(vec3 p,float d){return cut(texture(tN,(p-uBo)/${BODY}.).r,1.-d);}
@@ -44,14 +44,14 @@ gl_FragColor=vec4(b,worley(p,6),worley(p,12),worley(p,24));}`,{uZ:u(0)});
   fragmentShader:`varying vec2 q;varying vec3 vA;varying vec2 vB;void main(){float d=length(q),R=vA.z,o=max(0.,d-R),k=clamp(d/R,0.,1.);gl_FragColor=vec4(0.,vB.x+(vB.y-vB.x)*sqrt(1.-k*k*.999)-o,-vB.x-o*.5,R-d);}`});
  const ss=new THREE.Scene(),sm=new THREE.Mesh(sg,spotM),sc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);sm.frustumCulled=false;ss.add(sm);
  /* the height of the cloud sea: landform 6 of world.js, in the same numbers */
- const mapM=pass(`uniform sampler2D tS;uniform vec3 uCen;uniform float uAmp;float ih(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13))*1274126177u;return float(h^(h>>16))/4294967296.;}
+ const mapM=pass(`uniform sampler2D tS;uniform vec3 uCen;uniform float uAmp,uSea;float ih(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13))*1274126177u;return float(h^(h>>16))/4294967296.;}
 float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);ivec2 k=ivec2(i);return mix(mix(ih(k),ih(k+ivec2(1,0)),f.x),mix(ih(k+ivec2(0,1)),ih(k+1),f.x),f.y);}
 float bk(vec2 p,float f,float o){return 1.-abs(no(p*f+vec2(o,o*.7))*2.-1.);}float ro(vec2 p,float f,float o){float q=1.-bk(p,f,o);return sqrt(1.-(1.-q)*(1.-q)*.96);}
 void main(){vec2 p=(vU-.5)*${SIDE}.+uCen.xy;float d=abs(p.x-(38.*sin(p.y*.0063)+14.*sin(p.y*.017+1.))),n=no(p*.011)*.62+no(p*.027+vec2(9.,0.))*.27+no(p*.07+vec2(0.,5.))*.11;
 float g=smoothstep(3.,46.,d)*(n*17.+ro(p,.03,3.)*6.)+ro(p,.062,8.)*2.6*smoothstep(0.,14.,d)+ro(p,.15,1.)*.8;vec4 s=texture2D(tS,vU);/* the vapor: thin where the path runs, in high slow billows to the sides */
-g=g*uAmp+mix(3.,10.5,smoothstep(7.,42.,d))+(no(p*.045+20.)-.5)*mix(1.,8.,smoothstep(7.,42.,d));gl_FragColor=vec4(g,s.y,-s.z,s.w);}`,{tS:u(spotT.texture),uCen:cen,uAmp:G.uAmp});
+g=g*uAmp+mix(3.,10.5,smoothstep(7.,42.,d))+(no(p*.045+20.)-.5)*mix(1.,8.,smoothstep(7.,42.,d))+uSea*smoothstep(1.5,5.5,d);/* deeper around the feet of what stands in it */gl_FragColor=vec4(g,s.y,-s.z,s.w);}`,{tS:u(spotT.texture),uCen:cen,uAmp:G.uAmp,uSea:u(0)});
  let top=0,key='',count=0;const old=new THREE.Color();
- function chart(els){const cx=Math.round(camera.position.x/12)*12,cz=Math.round((camera.position.z-130)/12)*12;let k=cx+','+cz+','+G.uAmp.value.toFixed(3);for(const e of els)k+='|'+(e.sid2||=Math.random())+':'+(e.nth||0)+':'+e.U.uGrow.value.toFixed(2);if(k===key)return;key=k;cen.value.set(cx,cz,0);let n=0;top=G.uAmp.value*28+15;
+ function chart(els){const cx=Math.round(camera.position.x/12)*12,cz=Math.round((camera.position.z-130)/12)*12;let k=cx+','+cz+','+G.uAmp.value.toFixed(3)+','+mapM.uniforms.uSea.value.toFixed(2);for(const e of els)k+='|'+(e.sid2||=Math.random())+':'+(e.nth||0)+':'+e.U.uGrow.value.toFixed(2);if(k===key)return;key=k;cen.value.set(cx,cz,0);let n=0;top=G.uAmp.value*28+15+mapM.uniforms.uSea.value;
   for(const e of els){const q=e.spots||[],g0=e.U.uGrow.value,r=e.r||.9,T=e.shape.tower??.35;for(let i=0;i<q.length&&n<MAXP-7;i+=5){const x=q[i],z=q[i+2];if(Math.abs(x-cx)>SIDE*.6||Math.abs(z-cz)>SIDE*.6)continue;const g=g0*(e.gw?.[i/5]??1);if(g<.02)continue;
    const h=q[i+3]*(.35+.65*g),R=q[i+4]*r*.92*Math.sqrt(g),f=s=>{const v=Math.sin(x*12.9898+z*78.233+s*37.7)*43758.5453;return v-Math.floor(v)},lift=q[i+1]+.14*q[i+3]+(h<14?1.5+f(9)*h*.32:1.2)+1.2,B=lift;
    /* one cloud is a heap: a tall middle and a few lower shoulders around it */
@@ -73,12 +73,12 @@ fall=1.3/(.5+max(0.,-r.y)*1.1);bool open=d>.99999;float t=.4,t1=min(d>.99999?1e5
 float j=fract(texture2D(tB,gl_FragCoord.xy/${BN}.).r+uFr),T=1.,c=dot(r,uSun);vec3 S=vec3(0.);float ph=mix(hg(c,-.18),hg(c,.72),.42),ph2=mix(1.,hg(c,.35),.5);
 for(int i=0;i<32;i++){if(t>=t1||T<.015)break;vec3 p=uCp+r*t;vec4 m=map(p);vec3 f=form(p,m);float dt=clamp(t*.03,.8,5.)*(i>23?1.9:1.);
  if(f.x<=0.){t+=max(f.y*.75,dt);continue;}
- dt=min(dt,t1-t);p+=r*dt*j;f=form(p,map(p));float near=smoothstep(150.,25.,t),s=f.x>0.?dens(p,f,near):0.;
- if(s>.004){float x=s*.34,a=shade(p,j)*.34,o=exp(-x*dt);
+ dt=min(dt,t1-t);p+=r*dt*j;f=form(p,map(p));float lit=own,near=smoothstep(150.,25.,t),s=f.x>0.?dens(p,f,near):0.;
+ if(s>.004){float x=s*.34,a=shade(p,j)*.34,o=exp(-x*dt),mine=lit;
   /* Beer and Lambert, and a softer second helping for light that has bounced around inside. Fresh edges send less back: that is the powder */
   float b=exp(-a),b2=exp(-a*.2)*.36,pw=mix(1.,1.-exp(-(a+x)*3.2),.5*(.5-.5*c));
   float sky=.35+.65*f.z;vec3 L=uSunC*(b*(ph*.75+.35)*pw+b2*ph2*(.35+.65*f.z))+mix(uLow,uTop,sky)*(.55+.45*exp(-a*.12));
-  L*=uTint;L+=uGlow*(.25+1.3*f.x*f.x)+uTint*uHit.y*exp(-abs(p.z-uHit.x)*.09)*.5;
+  L*=uTint;L+=uGlow*mine*(.1+1.1*f.x*f.x)+uTint*uHit.y*exp(-abs(p.z-uHit.x)*.09)*.5;
   float w=uDen*(t+dt*j);L=mix(uFog,L,exp(-w*w));S+=T*L*(1.-o);T*=o;}
  t+=dt;}
 /* below the horizon the cloud sea goes on and on */
@@ -95,13 +95,13 @@ T=T<.02?0.:T;gl_FragColor=vec4(S,T);}`.replace(/LT/g,low?'4':'5'),U);
   fine(l){const d=l>1?2:3;if(d!=div){div=d;drop()}},
   /* els: the cloud objects. k: 0..1, how much of them is soft */
   draw(main,els,k,w,dt,hit){if(!out||W!=main.width||H!=main.height){drop();W=main.width;H=main.height;const a=Math.ceil(W/div),b=Math.ceil(H/div);A=rt(a,b);B=rt(a,b);out=rt(W,H);mend.uniforms.uS.value.set(1/a,1/b)}
-   chart(els);U.uK.value=k;U.uYm.value=top+1;
+   mapM.uniforms.uSea.value=w.sea||0;chart(els);U.uK.value=k;U.uYm.value=top+1;
    /* the wind carries the body, and the fine noise a little faster, rising as it goes */
    const v=G.uWd.value,s=(.35+.75*G.uWind.value)*dt,o=(q,a,up,n)=>{q.x=(q.x+v.x*s*a)%n;q.z=(q.z+v.y*s*a)%n;q.y=(q.y+up*dt)%n};o(U.uBo.value,1,.05,BODY);o(U.uFo.value,1.7,.32,FINE);
    U.uP.value.set(camera.near,camera.far,camera.aspect,Math.tan(camera.fov*Math.PI/360));U.tD.value=main.depthTexture;U.uFr.value=fr=(fr+.61803)%1;
    /* light: the sun of this hour, the sky above, and below a blue gray that never goes black */
-   const q=w.light;U.uSunC.value.copy(G.uSunC.value).multiplyScalar(.8);U.uTop.value.copy(skyU.uTop.value).lerp(skyU.uHor.value,.5).multiplyScalar(.8*q);U.uLow.value.copy(skyU.uHor.value).lerp(skyU.uTop.value,.6).multiplyScalar(.5*q);
+   const q=w.light>1?1+(w.light-1)*.6:w.light;U.uSunC.value.copy(G.uSunC.value).multiplyScalar(.8);U.uTop.value.copy(skyU.uTop.value).lerp(skyU.uHor.value,.5).multiplyScalar(.8*q);U.uLow.value.copy(skyU.uHor.value).lerp(skyU.uTop.value,.6).multiplyScalar(.5*q);
    {const b=skyU.uBolt.value.w;if(b>.004)for(const c of[U.uTop.value,U.uLow.value]){c.r+=b*.5;c.g+=b*.6;c.b+=b*.85}}
    U.uFog.value.copy(fog.color);U.uDen.value=fog.density;
-   {const c=U.uTint.value.setRGB(0,0,0),g=U.uGlow.value.setRGB(0,0,0),t=new THREE.Color;let n=0;for(const e of els){const a=(e.spots?.length||0)/5+.01;n+=a;t.set(e.c1);c.r+=t.r*a;c.g+=t.g*a;c.b+=t.b*a;t.set(e.c2).multiplyScalar(a*.5*(e.shape.lit??.4)*e.U.uGlow.value*(1+e.U.uPump.value*G.uBeat.value*1.6));g.add(t)}if(n){c.multiplyScalar(1/n);g.multiplyScalar(1/n)}else c.setRGB(1,1,1)}
+   {const c=U.uTint.value.setRGB(0,0,0),g=U.uGlow.value.setRGB(0,0,0),t=new THREE.Color;let n=0;for(const e of els){const a=(e.spots?.length||0)/5+.01;n+=a;t.set(e.c1);c.r+=t.r*a;c.g+=t.g*a;c.b+=t.b*a;t.set(e.c2).multiplyScalar(a*.5*(e.shape.lit??.4)*e.U.uGlow.value*(1+e.U.uPump.value*G.uBeat.value*.45));g.add(t)}if(n){c.multiplyScalar(1/n);g.multiplyScalar(1/n)}else c.setRGB(1,1,1)}
    U.uHit.value.copy(hit);run(rays,A);mend.uniforms.tC.value=A.texture;run(mend,B);lay.uniforms.tC.value=B.texture;lay.uniforms.tA.value=main.texture;run(lay,out);return out}}}

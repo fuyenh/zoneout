@@ -1,7 +1,7 @@
 import {createWorld} from './world.js';
 import {F,COMMON,rollElement,growMesh,recipe,rng,clamp,lerp,hsl,hex2,toHex} from './growers.js';
 import {SOUNDS,WAVES,TONAL,deal,makeSound} from './sound.js';
-import {compose,gist,freshSeed,OPENINGS} from './score.js';
+import {compose,gist,freshSeed,plainGist,OPENINGS} from './score.js';
 import {makeTilt} from './tilt.js';
 import {makeAmbience} from './ambience.js';
 import {SCENES,FIRST,LANDS,LIFE,WEATHER} from './scenes.js';
@@ -304,7 +304,7 @@ const before=()=>({name:st.name,scene:st.scene,world:{...st.world},fx:{...st.fx}
 const ownNow=()=>{const o=[];for(const id of WS.mine){const t=TG[id];if(!isOn(id))continue;const s=src(t.g);for(const k of new Set([...Object.keys(t.on),...[...(t.a?.(s)||'').matchAll(/data-k="[a-z]\.(\w+)"/g)].map(m=>m[1])]))if(k in s)o.push([t.g,k,s[k]])}const w=WS.sky&&wxOn==WS.sky?{...st.world}:null;return()=>{if(w){Object.assign(st.world,w);wxOn=WS.sky}for(const[g,k,v]of o)src(g)[k]=v;badge()}};
 function goBack(){const own=ownNow(),q=WS.was;WS.was=null;give();for(const e of st.elements)if(e.auto)e.dying=1;if(!q)return;Object.assign(st.fx,q.fx);st.look.kaleido=q.k;st.look.mirror=q.m;J.to={};Object.assign(st.world,q.name==st.name&&q.scene==st.scene?q.world:home||{});wxOn='';cfg.bpm=q.bpm;own();badge();save()}
 /* what the last two visits to each scene sounded like, so that the next one is different */
-const newSeed=()=>{const k=KEY+'-heard',at=st.name+'|'+st.scene;let h={};try{h=JSON.parse(localStorage.getItem(k))||{}}catch(e){}const seen=Array.isArray(h[at])?h[at]:[],seed=freshSeed(st.name,st.scene,seen,Math.random),S=compose(st.name,st.scene,seed);if(S){h[at]=[gist(S),...seen].slice(0,2);try{localStorage.setItem(k,JSON.stringify(h))}catch(e){}}return seed};
+const newSeed=()=>{const k=KEY+'-heard',at=st.name+'|'+st.scene;let h={};try{h=JSON.parse(localStorage.getItem(k))||{}}catch(e){}const seen=Array.isArray(h[at])?h[at]:[],seed=freshSeed(st.name,st.scene,seen,Math.random),S=compose(st.name,st.scene,seed);h[at]=[S?gist(S):plainGist(seed),...seen].slice(0,2);try{localStorage.setItem(k,JSON.stringify(h))}catch(e){}return seed};
 /* how the sine begins: never one of the ways it began lately, in any scene */
 const newOpen=()=>{const k=KEY+'-heard';let h={};try{h=JSON.parse(localStorage.getItem(k))||{}}catch(e){}const was=Array.isArray(h.open)?h.open.slice(0,6):[],can=Array.from({length:OPENINGS},(_,i)=>i+1).filter(o=>!was.some(w=>w%10==o%10)),o=pick(can);h.open=[o,...was].slice(0,6);try{localStorage.setItem(k,JSON.stringify(h))}catch(e){}return o};
 function playWorld(){const was=WS.live?WS.was:before();if(WS.live){for(const e of st.elements)if(e.auto)e.dying=1;WS.was=null}quiet();WS.was=was;WS.live=1;CTX();WS.on=1;WS.x=0;WS.base=0;WS.join=8;WS.first=1;WS.seed=newSeed();WS.op=newOpen();

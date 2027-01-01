@@ -25,7 +25,9 @@ export function compose(world,scene,seed,from){const row=identOf(world,scene);if
  S.mo=motif(r,row,S.bar,S.ch,S.s.length);S.old=from?.mo?from.mo.map(q=>[...q]):null;return S}
 /* A seed for a visit that does not sound like the last ones here: another home note, and another tempo or scale or chords. seen: what gist() said of them */
 export const gist=S=>[S.root,Math.round(S.bpm),S.s.join(),S.pr[0].join()+S.mo.map(x=>x[1]).join('')];
-export function freshSeed(world,scene,seen,R){let best=0,top=-1;for(let go=0;go<24;go++){const seed=R()*1e9|0,S=compose(world,scene,seed);if(!S)return seed;const g=gist(S);let k=99;for(const o of Array.isArray(seen)?seen:[])if(Array.isArray(o))k=Math.min(k,(mod(g[0]-o[0],12)?4:0)+(g[3]!=o[3]?4:0)+(Math.abs(g[1]-o[1])>g[1]*.05?1:0)+(g[2]!=o[2]?1:0));if(k>top){top=k;best=seed}if(k>=9)break}return best}
+/* a world without rows: home note and scale follow from the first two draws of its seed, as in start() in sound.js. Neither is that of the last visits */
+export const plainGist=seed=>{const r=rng(seed);return[r()*8|0,r()*6|0]};
+export function freshSeed(world,scene,seen,R){let best=0,top=-1;for(let go=0;go<24;go++){const seed=R()*1e9|0,S=compose(world,scene,seed);if(!S){const g=plainGist(seed);if(go==23||!(Array.isArray(seen)?seen:[]).some(o=>Array.isArray(o)&&(o[0]==g[0]||o[1]==g[1])))return seed;continue}const g=gist(S);let k=99;for(const o of Array.isArray(seen)?seen:[])if(Array.isArray(o))k=Math.min(k,(mod(g[0]-o[0],12)?4:0)+(g[3]!=o[3]?4:0)+(Math.abs(g[1]-o[1])>g[1]*.05?1:0)+(g[2]!=o[2]?1:0));if(k>top){top=k;best=seed}if(k>=9)break}return best}
 /* the note two keys have in common, to lean on while one turns into the other: 0 to 11, or null */
 export function shared(a,b){const was=pcs(a),now=tonic(b),old=tonic(a);return now.find(p=>old.includes(p))??now.find(p=>was.has(p))??null}
 

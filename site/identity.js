@@ -87,3 +87,8 @@ export const RHYTHMS=[['x...............','x...........'],['x.......o.......','x
 export const groundOf=(world,scene)=>GROUND[world]?.[scene]||null;
 /* out of a saved land; null is the plain sine of older ones */
 export const cleanGround=g=>Array.isArray(g)&&g.length==4&&COLORS.includes(g[0])&&g.slice(1).every(x=>typeof x=='number'&&isFinite(x))?[g[0],Math.max(0,Math.min(RHYTHMS.length-1,Math.round(g[1]))),Math.max(0,Math.min(1,g[2])),Math.max(.3,Math.min(2.5,g[3]))]:null;
+
+/* What fog sounds like: quiet breaths of air, never a horn at every turn. One row for each world, no two alike:
+   [notes of the chord it breathes on, octaves up, how pure, steps between two breaths, how long one is (1 is the whole way to the next), how far it opens] */
+export const FOGS={Forest:[[0,2],1,9,32,.8,1.6],Reef:[[0,1],0,16,48,.95,1.3],City:[[2],0,4,32,.6,2.4],Ruins:[[0],1,22,48,.7,1],Crystals:[[1,3],2,26,32,.7,1.1],Blossom:[[1,2],1,14,48,.6,1.5],Space:[[0,2],0,24,64,.9,.7],
+ Volcano:[[0],0,5,32,.7,2],'Abandoned factory':[[0,1],0,7,64,.5,2.2],'Snow mountain':[[2],2,8,48,.8,1.8],'New York subway':[[1],0,6,32,.45,.6],'Icy tundra':[[0,3],2,18,64,.8,1.4],Clouds:[[0,1,2],1,11,64,.95,1.2]};

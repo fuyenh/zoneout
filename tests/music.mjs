@@ -1,5 +1,5 @@
 // The music, without sound: every scene that has an identity deals scores that make sense, and a saved one comes back unchanged.
-import assert from 'node:assert';import {IDENTITY,SCALES,FEELS,GROUND,COLORS,RHYTHMS,cleanGround} from '../site/identity.js';import {section,onStage,carry,opening,OPENINGS,gist,freshSeed,compose,phrase,clean,shared,chordAt,cast,motif,LEADS} from '../site/score.js';import {PLACES} from '../site/places.js';import {rng} from '../site/mesh.js';import {SOUNDS,makeSound,deal} from '../site/sound.js';import {fakeAudio,notes} from './fake-audio.mjs';
+import assert from 'node:assert';import {IDENTITY,SCALES,FEELS,FOGS,GROUND,COLORS,RHYTHMS,cleanGround} from '../site/identity.js';import {section,onStage,carry,opening,OPENINGS,gist,freshSeed,compose,phrase,clean,shared,chordAt,cast,motif,LEADS} from '../site/score.js';import {PLACES} from '../site/places.js';import {rng} from '../site/mesh.js';import {SOUNDS,makeSound,deal} from '../site/sound.js';import {fakeAudio,notes} from './fake-audio.mjs';
 const bad=new Set,must=(ok,m)=>{if(!ok)bad.add(m)},pc=(S,d)=>{const n=S.s.length;return S.root+S.s[((d%n)+n)%n]+12*Math.floor(d/n)};let n=0;
 const same=(a,b)=>{try{assert.deepStrictEqual(a,b);return true}catch{return false}};
 for(const[k,c]of Object.entries(SCALES)){for(const p of c.pr){must(p.length==4&&p[0]==0,k+': a chord pattern is four chords and begins at home');for(const d of p){const S={root:0,s:c.s},v=c.ch.slice(0,4).map(x=>pc(S,d+x));for(const a of v)for(const b of v)must(a==b||Math.abs(a-b)>1,`${k}: the chord on step ${d} has two notes side by side`)}}}
@@ -48,5 +48,8 @@ for(const[a,b]of RHYTHMS)must(a.length==16&&b.length==12&&a[0]=='x'&&b[0]=='x','
 /* each color makes sound in the player, and an older land keeps its sine */
 {const seen=new Set;for(const w in GROUND)GROUND[w].forEach((g,i)=>{const p=player(5,110,{at:w,scene:i,open:1});p.go(24);must(p.q.ground+''==g+'',w+' '+i+': stands on '+p.q.ground);const n=notes(p.A.log.slice(p.at0)).filter(x=>x[1]>10&&x[3]<380);must(n.length>1&&n.every(x=>isFinite(x[1])&&isFinite(x[2])&&x[2]>x[1]),w+' '+i+': the ground is silent');seen.add(g[0])});must(seen.size==COLORS.length,'a color of the low bass is not used');
  const o=player(5,110,{at:'Forest',scene:0,step:64});o.go(6);must(o.q.ground==0&&(n=>n.length>4&&new Set(n.map(x=>x[1].toFixed(3))).size==n.length)(notes(o.A.log.slice(o.first))),'an older land lost its sine')}
+/* fog and other weather leave the opening alone, and fog is no horn that comes again and again */
+for(const w in PLACES){must(FOGS[w],w+' needs a row in FOGS');const p=player(5,110,{at:w,scene:0,open:1});p.mods={horn:1,fog:1,rain:1,wind:2,fire:1,grid:1,metal:1};p.go(4);const a=notes(p.A.log.slice(p.at0));must(new Set(a.map(x=>x[1].toFixed(3))).size==a.length,w+': something plays over the opening')}
+must(new Set(Object.values(FOGS).map(f=>f+'')).size==13,'two worlds have the same fog');
 globalThis.setInterval=realEvery;
 if(bad.size){console.error('FAILED\n- '+[...bad].join('\n- '));process.exit(1)}console.log(`The music makes sense: ${all.length} scenes, ${n} visits`);

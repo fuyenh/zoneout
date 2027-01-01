@@ -30,34 +30,37 @@ export const FEELS={
  six:{bar:12,pulse:6,beat:['x.....o.....','x.........-.'],clap:['......o.....','......o...-.'],hat:['x.-.-.o.-.-.','..o...o.-...'],shake:['o.-.-.','-.o.-.-.o...'],drum:['x.....-...o.............','......o...o.'],bass:['x.....o.....','x.....5...8.','x...o.5.....']},
  walk:{bar:16,pulse:8,beat:['x...............','x...........-...'],clap:['........-...........'],hat:['........-...-...'],shake:['....-...-...'],drum:['x.......o...o...x.......o.......','x...........o.o.'],bass:['x...............5...............','x.......o.......']}};
 
-/* k: how each voice is colored here, on top of what the visitor sets: br bright, len long, ec echo, wob wobble, busy how many notes, vol, pi pitch */
-const SEA={pad:{br:-.1,len:.3,wob:.25},bell:{len:.5,ec:.3,wob:.2,busy:-.3},voice:{len:.5,ec:.2,wob:.3},pluck:{br:-.2,len:.4,ec:.35,busy:-.4},arp:{busy:-.5,ec:.4,len:.3},horn:{br:-.2},bass:{br:-.1,len:.6}};
-const STREET={bass:{grit:.12,len:.25,vol:1.25},pluck:{len:-.3,ec:.25},pad:{br:-.1,vol:.9},arp:{ec:.25,len:-.2},voice:{ec:.3}};
-const GARDEN={pluck:{len:.25,ec:.15,vol:1.2},bell:{busy:-.4,len:.3},pad:{br:-.25,vol:.75},arp:{busy:-.3,len:.1},voice:{busy:-.5},bass:{vol:.8,len:.3},drum:{vol:.75}};
+/* k: how each voice is colored here, on top of what the visitor sets: br bright, len long, ec echo, wob wobble, busy how many notes, vol, pi pitch (.625 is an octave).
+   Each world has five or six players of its own, and only the chords are shared. That is most of what tells them apart */
+const SEA={pad:{br:-.1,len:.3,wob:.25},glass:{wob:.15,ec:.2},bell:{len:.5,ec:.3,wob:.2,busy:-.3},voice:{len:.5,ec:.2,wob:.3},grain:{ec:.15,wob:.2,vol:.9},horn:{br:-.2}};
+const STREET={bass:{grit:.12,len:.25,vol:1.25},keys:{ec:.2},metal:{busy:-.3,ec:.3,vol:.85},pad:{br:-.1,vol:.9},arp:{ec:.25,len:-.2}};
+const GARDEN={string:{ec:.12},mallet:{ec:.1},flute:{ec:.2,busy:-.2},pad:{br:-.25,vol:.75},drum:{vol:.75}};
 const mix=(a,b={})=>Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>[k,{...a[k],...b[k]}]));
 
 /* bpm: from, to. keys: scales it may take. root: lowest and highest home note. feel. cb: bars to a chord.
    cast: who plays, the first to arrive first; the same name twice is two players. loops: lengths of the patterns of everyone else, in steps.
-   tune: [fewest notes, most, lengths of a note in steps, height in semitones]. lv: loudness, measured like TRIM */
-const row=(bpm,keys,root,feel,cb,cast,loops,tune,k,lv=1)=>({bpm,keys,root,feel,cb,cast,loops,tune,k,lv});
-export const WAVESOF={pad:['sine','triangle'],bell:['sine','triangle'],voice:['triangle','sine'],horn:['triangle','sawtooth'],pluck:['triangle','sine'],arp:['triangle','sine'],bass:['sine','triangle']};
+   tune: [fewest notes, most, lengths of a note in steps, height in semitones]. lv: loudness, measured like TRIM.
+   hum: how loosely people play here, 0 a machine, 1 a garden on a warm day */
+const row=(bpm,keys,root,feel,cb,cast,loops,tune,k,lv=1,hum=.7)=>({bpm,keys,root,feel,cb,cast,loops,tune,k,lv,hum});
+const SOFT=['triangle','sine'];
+export const WAVESOF={pad:['sine','triangle'],bell:['sine','triangle'],voice:SOFT,horn:['triangle','sawtooth'],pluck:SOFT,arp:SOFT,bass:['sine','triangle'],string:['triangle','sine','sawtooth'],mallet:SOFT,keys:SOFT,flute:['sine','triangle'],glass:['sine','triangle'],metal:['triangle','sine','square'],grain:SOFT};
 export const IDENTITY={
  Reef:[
-  row([68,84],['lydian','major'],[38,43],'float',2,['pad','bell','voice','pluck','horn','bell','arp'],[20,24,32,28],[4,6,[4,6,8,10],12],SEA,.74),
-  row([62,70],['mixo','dorian'],[36,41],'float',4,['pad','horn','voice','bell','voice','bass'],[32,40,24],[3,5,[6,8,12],12],mix(SEA,{voice:{vol:1.3},horn:{len:.4}}),.55),
-  row([60,64],['dark','dorian'],[33,37],'none',4,['pad','voice','bass','bell','horn','voice'],[48,40,56],[3,4,[8,12,16],12],mix(SEA,{pad:{br:-.45,len:.4},voice:{br:-.35,len:.8},bell:{br:-.3,len:.8},bass:{len:1}}),.47),
-  row([66,76],['dorian','insen'],[37,42],'waltz',4,['bell','pad','voice','pluck','bass','horn'],[24,36,30],[4,6,[4,4,6,8],12],mix(SEA,{bell:{ec:.4,vol:1.15}}),.62),
-  row([84,94],['penta','lydian'],[40,45],'six',2,['pluck','pad','bell','arp','voice','shake','bell'],[18,24,30],[5,7,[2,4,4,6],24],mix(SEA,{pluck:{br:0,len:.2,busy:-.1},bell:{busy:-.1}}),.85)],
+  row([68,84],['lydian','major'],[38,43],'float',2,['pad','glass','voice','bell','grain','horn','glass'],[20,24,32,28],[4,6,[4,6,8,10],12],SEA,.68,.9),
+  row([62,70],['mixo','dorian'],[36,41],'float',4,['pad','voice','horn','glass','voice','grain'],[32,40,24],[3,5,[6,8,12],12],mix(SEA,{voice:{vol:1.3},horn:{len:.4}}),.54,.9),
+  row([60,64],['dark','dorian'],[33,37],'none',4,['pad','glass','grain','horn','voice','glass'],[48,40,56],[3,4,[8,12,16],12],mix(SEA,{pad:{br:-.45,len:.4,pi:-.625,vol:1.2},voice:{br:-.35,len:.8},glass:{br:-.3,len:.5},grain:{pi:-.625}}),.46,.8),
+  row([66,76],['dorian','insen'],[37,42],'waltz',4,['bell','pad','glass','voice','horn','bell'],[24,36,30],[4,6,[4,4,6,8],12],mix(SEA,{bell:{ec:.4,vol:1.15}}),.68,.8),
+  row([84,94],['penta','lydian'],[40,45],'six',2,['bell','pad','glass','grain','bell','voice'],[18,24,30],[5,7,[2,4,4,6],24],mix(SEA,{bell:{busy:.1,len:.2},glass:{len:-.2}}),.81,1)],
  City:[
-  row([118,136],['minor','dorian'],[29,34],'broken',2,['bass','beat','pluck','clap','hat','pad','voice','shake','arp'],[16,12,24,20],[3,5,[2,3,3,4,6],24],STREET,.55),
-  row([100,112],['dorian','major'],[36,41],'swing',2,['pluck','bass','hat','pad','clap','bell','beat','arp'],[16,12,20],[4,7,[2,2,4,4,6],24],mix(STREET,{bass:{grit:0,vol:1},pluck:{len:0},pad:{br:0}}),.65),
-  row([132,140],['dark','minor'],[28,32],'half',4,['bass','pad','beat','clap','voice','bell','hat','drum'],[32,24,28],[3,4,[4,6,8,12],12],mix(STREET,{bass:{len:.9,wob:.35,vol:1.3},pad:{br:-.35},voice:{br:-.3,len:.5}}),.4),
-  row([112,122],['blues','dorian'],[29,34],'half',4,['bass','beat','horn','clap','pluck','hat','pad','drum'],[24,20,32],[3,5,[3,3,4,6],12],mix(STREET,{pluck:{ec:.7,len:-.1},horn:{ec:.45},clap:{ec:.5},bass:{len:.5}}),.92),
-  row([102,112],['mixo','minor'],[32,37],'drive',2,['bass','pad','beat','arp','clap','pluck','hat','voice'],[16,16,12],[4,6,[2,4,4,6],24],mix(STREET,{bass:{len:-.25},pad:{br:.1,vol:1.1},arp:{busy:.3}}),.4)],
+  row([118,136],['minor','dorian'],[29,34],'broken',2,['bass','beat','keys','clap','hat','metal','pad','keys'],[16,12,24,20],[3,5,[2,3,3,4,6],24],STREET,.62,.35),
+  row([100,112],['dorian','major'],[36,41],'swing',2,['keys','bass','hat','pad','clap','keys','beat','metal'],[16,12,20],[4,7,[2,2,4,4,6],24],mix(STREET,{bass:{grit:0,vol:1},pad:{br:0}}),.68,.7),
+  row([132,140],['dark','minor'],[28,32],'half',4,['bass','pad','beat','clap','metal','keys','hat'],[32,24,28],[3,4,[4,6,8,12],12],mix(STREET,{bass:{len:.9,wob:.35,vol:1.3},pad:{br:-.35},metal:{len:.4,ec:.5},keys:{br:-.3}}),.38,.4),
+  row([112,122],['blues','dorian'],[29,34],'half',4,['bass','beat','keys','clap','metal','hat','pad'],[24,20,32],[3,5,[3,3,4,6],12],mix(STREET,{keys:{ec:.6},metal:{ec:.6},clap:{ec:.5},bass:{len:.5}}),.93,.5),
+  row([102,112],['mixo','minor'],[32,37],'drive',2,['bass','arp','beat','pad','clap','keys','hat','arp'],[16,16,12],[4,6,[2,4,4,6],24],mix(STREET,{bass:{len:-.25},pad:{br:.1,vol:1.1},arp:{busy:.3}}),.38,.25)],
  Blossom:[
-  row([72,90],['sus','penta'],[40,45],'walk',2,['pluck','bell','pad','pluck','arp','voice','drum'],[20,28,24],[4,7,[2,4,4,6,8],24],GARDEN,.9),
-  row([108,122],['penta','major'],[40,45],'six',2,['pluck','arp','pad','bell','pluck','shake','bass','voice'],[18,24,30],[5,7,[2,2,4,4,6],24],mix(GARDEN,{pluck:{len:0,br:.1,busy:.15},arp:{busy:.2}}),.95),
-  row([66,76],['hira','insen'],[38,43],'waltz',4,['pad','pluck','voice','bell','horn','pluck'],[36,30,48],[3,5,[4,6,8,12],24],mix(GARDEN,{pluck:{len:.6,ec:.4,busy:-.4},pad:{br:-.35,vol:.9},voice:{len:.4}}),.72),
-  row([80,92],['insen','hira'],[36,41],'walk',4,['drum','pluck','bell','horn','pluck','pad','clap'],[20,32,28],[3,5,[2,4,6,8],24],mix(GARDEN,{drum:{vol:1.1,br:-.1},pluck:{len:-.1,ec:.35},bell:{pi:-.3}}),.93),
-  row([94,106],['major','penta'],[40,45],'waltz',2,['pluck','pad','bell','pluck','bass','arp','voice','shake'],[18,24,30],[5,7,[2,2,4,4,8],24],mix(GARDEN,{pluck:{br:.1},pad:{br:-.1}}),.89)]};
+  row([72,90],['sus','penta'],[40,45],'walk',2,['string','flute','pad','mallet','string','drum'],[20,28,24],[4,7,[2,4,4,6,8],24],GARDEN,.93,1),
+  row([108,122],['penta','major'],[40,45],'six',2,['string','mallet','pad','string','shake','flute'],[18,24,30],[5,7,[2,2,4,4,6],24],mix(GARDEN,{string:{br:.1,busy:.15},mallet:{busy:.2}}),1,.8),
+  row([66,76],['hira','insen'],[38,43],'waltz',4,['pad','string','flute','mallet','string'],[36,30,48],[3,5,[4,6,8,12],24],mix(GARDEN,{string:{len:.4,ec:.3,busy:-.3},pad:{br:-.35,vol:.9},flute:{len:.3}}),.7,1),
+  row([80,92],['insen','hira'],[36,41],'walk',4,['drum','string','flute','mallet','string','pad'],[20,32,28],[3,5,[2,4,6,8],24],mix(GARDEN,{drum:{vol:1.1,br:-.1},string:{ec:.3},mallet:{pi:-.625,vol:1.2}}),.95,.7),
+  row([94,106],['major','penta'],[40,45],'waltz',2,['mallet','string','pad','flute','string','shake'],[18,24,30],[5,7,[2,2,4,4,8],24],mix(GARDEN,{pad:{br:-.1}}),1,.9)]};
 export const identOf=(world,scene)=>IDENTITY[world]?.[scene]||null;

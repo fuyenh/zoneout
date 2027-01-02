@@ -4,6 +4,7 @@ import {SOUNDS,WAVES,TONAL,deal,makeSound} from './sound.js';
 import {compose,gist,freshSeed,plainGist,OPENINGS} from './score.js';
 import {makeTilt} from './tilt.js';
 import {ICONS,ready as icons,draw} from './icons.js';
+import {button,paint,turning,turn} from './knob.js';
 import {makeAmbience} from './ambience.js';
 import {SCENES,FIRST,LANDS,LIFE,WEATHER} from './scenes.js';
 icons();document.querySelector('#news svg').innerHTML=ICONS.sounds;
@@ -190,17 +191,13 @@ const KNOBS={fx:()=>KN.fx.map(swt),
  pic:()=>[dialOf('l','exposure','Exposure',.3,2.5),dialOf('l','contrast','Contrast',.7,1.6),dialOf('l','saturation','Saturation',0,2),dialOf('l','hue','Hue',-.5,.5),swt(['bloom','Bloom',.02,4]),swt(['rays','Sun shafts',.02,3]),...(low?[]:[swt(['ao','Shadow',.02,1])]),swt(['vignette','Vignette',.02,1]),swt(['grain','Grain',.02,1]),swt(['fringe','Fringe',.02,3]),{id:'fade',n:'Fade',get:()=>clamp(1-st.look.fade),set(v){st.look.fade=1-clamp(v)},tap(){st.look.fade=st.look.fade>.5?0:1}}],weather:()=>KN.weather.map(q=>q[0]=='sun'?{id:'sun',n:'Sun',all:1,get:()=>clamp(st.world.time),set(v){st.world.time=clamp(v);delete J.to.time;wxOn='';J.own=1},tap(){this.set(home?.time??.4)}}:swt(q)),
  music:()=>[{id:'vol',n:'Volume',get:()=>WS.mute?0:cfg.vol,set(v){if(WS.mute&&v>0)hush();cfg.vol=clamp(v);ear()},tap(){if(A.src=='world')hush()}},{id:'bpm',n:'Tempo',all:1,get:()=>clamp((cfg.bpm-60)/120),set(v){cfg.bpm=Math.round(60+120*clamp(v));if(snd)snd.bpm=cfg.bpm},tap(){const b=synth()&&snd.home();if(b)cfg.bpm=Math.round(b);else this.set(.42)}},
   ...voiced().map(e=>({id:'v-'+e.id,n:nameOf(e),wait:!snd?.has(e.id),get:()=>clamp((ofId(e.id)?.snd?.vol??1)/2),set(v){const q=ofId(e.id);if(q?.snd){voiceSet(q,{vol:v<.02?0:v*2})}},tap(){const q=ofId(e.id),v=this.get();if(!q)return;if(v){levels.set(e.id,v);this.set(0)}else{this.set(levels.get(e.id)||.5);preview(q,1)}}}))]};
-/* three kinds: a curve for an amount; dots for a choice (q.dots says how many), one for each position, of which the one it points at is lit; and a button that lights up for what is only on or off (q.push) */
-const turnTo=(i,n)=>(i-(n-1)/2)*Math.min(50,270/Math.max(1,n-1));
-const dial=q=>`<svg viewBox="0 0 44 44" aria-hidden="true">`+(q.push?'<circle class="kd" cx="22" cy="22" r="14"/><circle class="lamp" cx="22" cy="22" r="5"/>':q.dots?'<circle class="kd" cx="22" cy="22" r="11.5"/>'+Array.from({length:q.dots},(_,i)=>`<circle class="dot" cx="22" cy="4.500" r="2" transform="rotate(${turnTo(i,q.dots).toFixed(1)} 22 22)"/>`).join('')+'<path class="kp" d="M22 18v-5.500"/>':'<circle class="kd" cx="22" cy="22" r="12.5"/><circle class="kr" cx="22" cy="22" r="17" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 22 22)"/><circle class="ka" cx="22" cy="22" r="17" pathLength="100" stroke-dasharray="1 100" transform="rotate(135 22 22)"/><path class="kp" d="M22 17v-5"/>')+'</svg>';
-const paint=(b,q)=>{const v=q.get(),now=q.say?.(),on=q.say?now!='Off':v>0||!!q.all;if(q.say){/* a choice is named after what is chosen, and only when it is off after itself */const l=b.querySelector('span,b'),x=['On','Off','Your own'].includes(now)?q.n:now;if(l.textContent!=x)l.textContent=x;if(b.dataset.n)if(!q.push)b.setAttribute('aria-valuetext',now)}const at=q.at?.();if(b.v===v&&b.o===on&&b.a===at)return;b.v=v;b.o=on;b.a=at;b.classList.toggle('lit',on);if(q.push){if(b.dataset.n)b.setAttribute('aria-checked',on)}else if(q.dots){const i=at<0?-1:Math.round(v*(q.dots-1));b.querySelectorAll('.dot').forEach((d,n)=>d.classList.toggle('on',n==i));b.querySelector('.kp').style.transform=`rotate(${turnTo(Math.max(0,i),q.dots).toFixed(1)}deg)`;b.classList.toggle('free',i<0)}else{b.querySelector('.ka').setAttribute('stroke-dasharray',Math.max(.5,v*75).toFixed(1)+' 100');b.querySelector('.kp').setAttribute('transform',`rotate(${(v*270-135).toFixed(1)} 22 22)`)}if(b.dataset.n&&!q.push){b.setAttribute('aria-valuenow',Math.round(v*100));if(!q.say)b.setAttribute('aria-valuetext',on?Math.round(v*100)+' percent':'Off')}};
 /* what a choice belongs to is told over the world: its label has room only for what is chosen */
 let spoke='';/* the last message of a knob goes as soon as another knob is used */
 const unsay=()=>{const t=$('toast');if(spoke&&t.textContent==spoke)t.hidden=true;spoke=''};
 const told=(q,f)=>{const a=q.say?.();f();const b=q.say?.();if(!q.say)unsay();else if(b!=a){toast(q.n+': '+b);spoke=q.n+': '+b}};
-let knob={},turn=null,spunAt=0;
+let knob={},spunAt=0;
 
-const knobs=(t,more='')=>{const l=KNOBS[t]();knob=Object.fromEntries(l.map(q=>[q.id,q]));return`<div class="ks">${l.map(q=>`<button class="k${q.wait?' wait':''}" ${q.push?'role="switch"':'role="slider" aria-valuemin="0" aria-valuemax="100" aria-orientation="vertical"'} aria-label="${esc(q.n)}" data-n="${esc(q.id)}">${dial(q)}<span>${esc(q.n)}</span></button>`).join('')}${more}</div>`},
+const knobs=(t,more='')=>{const l=KNOBS[t]();knob=Object.fromEntries(l.map(q=>[q.id,q]));return`<div class="ks">${l.map(button).join('')}${more}</div>`},
 spin=()=>{for(const b of $('pb').querySelectorAll('.k'))if(knob[b.dataset.n])paint(b,knob[b.dataset.n])};
 const badge=()=>{for(const[b,l]of[['bfx',FXL],['bart',ARTL]]){const n=l.filter(isOn).length,q=$(b).querySelector('em');q.textContent=n;q.hidden=!n}};
 const wide=new Set(['size']),fold=(k,t,h)=>`<details data-d="${k}" ${wide.has(k)?'open':''}><summary>${t}</summary><div class="cg">${h}</div></details>`;
@@ -389,15 +386,8 @@ let modAt=0;
 /* redraw the list only when it is showing and nobody is choosing from it */
 const rows=()=>{if((tab=='music'||tab=='voice')&&!$('panel').hidden&&!held&&!document.activeElement?.dataset?.vo)panel()};
 /* and never under a finger that is moving a slider */
-/* turning: drag up for more and down for less. On a phone a finger covers the knob, so the whole panel steps aside and one larger knob shows above
-   the finger. With a mouse nothing is covered: the knob just turns where it is */
-$('pb').addEventListener('pointerdown',e=>{const b=e.target.closest('.k'),q=b&&knob[b.dataset.n];if(!q||turn||e.button)return;turn={b,q,v:q.get(),y:e.clientY,x:e.clientX,id:e.pointerId,big:null,moved:false,touch:small&&e.pointerType!='mouse'};try{b.setPointerCapture(e.pointerId)}catch(x){}});
-$('pb').addEventListener('pointermove',e=>{const t=turn;if(!t||e.pointerId!=t.id)return;const d=t.y-e.clientY;if(!t.moved){/* a swipe along the row is no tap, even when the browser is late to take it over */if(Math.abs(e.clientX-t.x)>10)t.slid=true;if(Math.abs(d)<5||flat.matches&&Math.abs(e.clientX-t.x)>Math.abs(d))return;t.moved=true;if(t.q.push)return;unsay();t.y-=Math.sign(d)*5;if(!t.touch)return;const r=t.b.getBoundingClientRect(),g=t.big=document.createElement('div');g.id='kbig';g.innerHTML=dial(t.q)+`<b>${esc(t.q.n)}</b>`;g.style.left=clamp(r.left+r.width/2,86,innerWidth-86)+'px';g.style.bottom=innerHeight-r.top-4+'px';document.body.append(g);document.body.classList.add('turning');paint(g,t.q);/* its message stands right above it */const k=g.getBoundingClientRect(),bs=document.body.style;bs.setProperty('--kx',k.left+k.width/2+'px');bs.setProperty('--ky',innerHeight-k.top+6+'px');return}
- if(t.q.push)return;told(t.q,()=>t.q.set(clamp(t.v+d/(t.q.dots?Math.min(170,34*(t.q.dots-1)):170))));paint(t.b,t.q);if(t.big)paint(t.big,t.q)});
-for(const n of['pointerup','pointercancel','lostpointercapture'])$('pb').addEventListener(n,e=>{const t=turn;if(!t||e.pointerId!=t.id)return;turn=null;t.big?.remove();document.body.classList.remove('turning');if(!t.moved&&!t.slid&&n=='pointerup'){told(t.q,()=>t.q.tap());if(t.b.isConnected)paint(t.b,t.q)}badge();save();spin()});
-/* a screen reader's tap has no finger behind it */
-$('pb').addEventListener('click',e=>{const b=e.target.closest('.k'),q=b&&knob[b.dataset.n];if(q&&!e.detail){told(q,()=>q.tap());badge();save();spin()}});
-$('pb').addEventListener('keydown',e=>{const b=e.target.closest?.('.k'),q=b&&knob[b.dataset.n],d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key];if(!q||!d)return;e.preventDefault();told(q,()=>q.set(clamp(q.get()+d)));paint(b,q);badge();save()});
+/* turning them is in knob.js. What a choice belongs to is told over the world, and everything is saved as soon as the finger is gone */
+turning($('pb'),{find:b=>knob[b.dataset.n],big:()=>small,row:flat,told,unsay,done(){badge();save();spin()},typed(){badge();save()}});
 let held=0;addEventListener('pointerdown',x=>{held=x.target.type=='range'},true);for(const n of['pointerup','pointercancel'])addEventListener(n,()=>held=0,true);
 /* in a place with a cast of its own, the players arrive in the order of that cast */
 const nextUp=q=>{const left=[...snd.cast];for(const e of voiced())if(snd.has(e.id)){const i=left.indexOf(e.snd.k);if(i>=0)left.splice(i,1)}const at=e=>{const i=left.indexOf(e.snd.k);return i<0?99:i};return q.reduce((a,b)=>at(b)<at(a)?b:a)};

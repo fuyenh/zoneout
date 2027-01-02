@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node tests/serve.mjs",
-    "check": "node tests/check.mjs && node tests/tilt.mjs && node tests/music.mjs",
+    "check": "node tests/check.mjs && node tests/tilt.mjs && node tests/music.mjs && node tests/plants.mjs",
     "smoke": "node tests/smoke.mjs",
     "test": "npm run check && npm run smoke"
   },

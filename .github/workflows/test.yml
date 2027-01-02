@@ -10,13 +10,9 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  play:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -24,23 +20,49 @@ jobs:
           node-version: 22
       - name: Quick checks
         run: npm run check
+  # parts 1 to 3: the interface, without drawing. Part 4: the 3D picture
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      # A pull request that touches only these files cannot change the 3D picture. Any other file, and main itself, gets part 4 as well
+      - name: Is there something to test?
+        id: scope
+        run: |
+          go=yes
+          if [ "$PART" = 4 ] && [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            echo "$files"
+            echo "$files" | grep -qvE '^(.*\.md|site/(index\.html|about\.html|design/.*|worlds/.*|pictures/.*|icons\.js|knob\.js|sound\.js|score\.js|identity\.js|ambience\.js|robots\.txt|sitemap\.xml|site\.webmanifest|icon-.*|share\.jpg)|tests/(check|design|music|fake-audio|tilt|plants|ground)\.mjs|tools/.*|vercel\.json)$' || go=no
+          fi
+          echo "3D test: $go"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+        env:
+          PART: ${{ matrix.part }}
+          EVENT: ${{ github.event_name }}
+      - uses: actions/setup-node@v6
+        if: steps.scope.outputs.go == 'yes'
+        with:
+          node-version: 22
       - name: Install the test browser
+        if: steps.scope.outputs.go == 'yes'
         run: npm install && npx playwright install --with-deps chromium
       - name: Play the app
+        if: steps.scope.outputs.go == 'yes'
         run: npm run smoke
         env:
           PART: ${{ matrix.part }}
-      - name: Keep the pictures
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pictures-${{ matrix.part }}
-          path: tests/shots
-          if-no-files-found: ignore
   # main is protected by the check called "test": it passes only when all parts do
   test:
-    needs: play
+    needs: [check, play]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.play.result }}" = success
+      - run: test "${{ needs.check.result }}" = success && test "${{ needs.play.result }}" = success

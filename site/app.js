@@ -338,7 +338,7 @@ const newOpen=()=>{const k=KEY+'-heard';let h={};try{h=JSON.parse(localStorage.g
 function playWorld(){const was=WS.live?WS.was:before();if(WS.live){for(const e of st.elements)if(e.auto)e.dying=1;WS.was=null}quiet();WS.was=was;WS.live=1;CTX();WS.on=1;WS.x=0;WS.base=0;WS.join=8;WS.first=1;WS.seed=newSeed();WS.op=newOpen();
  /* back to nothing: bare land, clear air, one sine, and whatever you switched on yourself */
  const own=ownNow();give();Object.assign(st.fx,FX,{ref:0});st.look.kaleido=st.look.mirror=0;badge();J.to={};if(st.world.void<.5&&!under())Object.assign(st.world,sky('clear'));wxOn='';own();
- const els=heardEls();for(const e of els){e.asleep=1;e.hot=0}cfg.bpm=Math.round(rnd(100,124));snd.start(WS.seed,cfg.bpm,{pull,fired,at:st.name,scene:st.scene,open:WS.op});cfg.bpm=Math.round(snd.bpm);WS.join=snd.intro||pick([8,8,12]);A.src='world';giveVoices(els.filter(e=>!e.snd));note();panel();if($('panel').hidden)toast('One sine wave. Listen for what joins.')}
+ const els=heardEls();for(const e of els){e.asleep=1;e.hot=0}cfg.bpm=Math.round(rnd(100,124));snd.start(WS.seed,cfg.bpm,{pull,fired,at:st.name,scene:st.scene,open:WS.op});cfg.bpm=Math.round(snd.bpm);WS.join=snd.intro||pick([8,8,12]);A.src='world';giveVoices(els.filter(e=>!e.snd));note();panel()}
 function redeal(){const els=heardEls();giveVoices(els);for(const e of els)revoice(e);panel();toast('Everything has a new sound')}
 const BAYS={bridge:4.5,viaduct:4.5,track:4.5};
 /* asked by the music for each sixteenth: what of this kind crosses the line in that moment? */

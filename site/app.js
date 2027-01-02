@@ -111,7 +111,6 @@ function flatten(root){const T=world.THREE,p=[],n=[],t=[],c=[],ix=[];root.update
 const f2=v=>Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(2);
 const sl=(path,l,a,b,v,step)=>`<div class="f"><label for="r-${path.replace('.','-')}">${esc(l)}</label><input type="range" id="r-${path.replace('.','-')}" data-k="${path}" min="${a}" max="${b}" step="${step||'any'}" value="${v}" style="--p:${clamp((v-a)/(b-a))*100}%"><output>${step?Math.round(v):f2(v)}</output></div>`;
 const co=(path,l,v)=>`<div class="two"><label for="r-${path.replace('.','-')}">${esc(l)}</label><input type="color" id="r-${path.replace('.','-')}" data-k="${path}" value="${v}"></div>`;
-const se=(path,l,o,v)=>`<div class="two"><label for="r-${path.replace('.','-')}">${esc(l)}</label><select id="r-${path.replace('.','-')}" data-k="${path}">${o.map((x,i)=>{const[k,n]=Array.isArray(x)?x:[i,x];return`<option value="${k}" ${k==v?'selected':''}>${esc(n)}</option>`}).join('')}</select></div>`;
 const WS={mix:{},mine:new Set,on:0,seed:1,join:0,x:0,sel:''};
 const A={src:'beat',low:0,mid:0,high:0};
 /* ---------- menus: one small pop-up, anchored to the button that opened it ---------- */
@@ -198,7 +197,7 @@ let knob={},spunAt=0;
 const knobs=(t,more='')=>{const l=KNOBS[t]();knob=Object.fromEntries(l.map(q=>[q.id,q]));return`<div class="ks">${l.map(button).join('')}${more}</div>`},
 spin=()=>{for(const b of $('pb').querySelectorAll('.k'))if(knob[b.dataset.n])paint(b,knob[b.dataset.n])};
 const badge=()=>{for(const[b,l]of[['bfx',FXL],['bart',ARTL]]){const n=l.filter(isOn).length,q=$(b).querySelector('em');q.textContent=n;q.hidden=!n}};
-const wide=new Set(['size']),fold=(k,t,h)=>`<details data-d="${k}" ${wide.has(k)?'open':''}><summary>${t}</summary><div class="cg">${h}</div></details>`;
+const wide=new Set(['size']),fold=(k,t,h)=>`<details data-d="${k}" ${wide.has(k)?'open':''}><summary>${t}<svg class="i s"><use href="#i-open"/></svg></summary><div class="cg">${h}</div></details>`;
 const closeMenu=()=>{$('panel').hidden=$('tray').hidden=$('menu').hidden=$('modes').hidden=true;RO=null;planting=false;mark()},menu=t=>{if(tab==t&&!$('panel').hidden)return closeMenu();RO=null;tab=t;if(t=='el')dock();panel(true)};
 /* Edit objects (with Add and Options) is switched off for now: too much for most visitors. &edit in the address brings it back */
 const EDIT=/[?&]edit\b/.test(location.search);if(!EDIT)document.querySelector('#menu [data-go=el]').remove();
@@ -207,13 +206,15 @@ const PAGES=new Set(['world','cam','el','pic']),OVER=new Set(['music','voice','f
 const mark=()=>{document.body.classList.toggle('over',!$('panel').hidden&&OVER.has(tab));const m=!$('menu').hidden;document.body.classList.toggle('upon',m);for(const b of $('menu').querySelectorAll('[data-go]')){const on=!$('panel').hidden&&tab==b.dataset.go;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)}const a=m?'bmore':$('panel').hidden?null:ANCHOR[tab];for(const b of['wb','mus','bfx','bart','bwx','bmore'])$(b).setAttribute('aria-expanded',b==a);$('mode').setAttribute('aria-expanded',!$('modes').hidden)};
 const corner=()=>{const a=$('bmore').parentElement.getBoundingClientRect();return{top:a.top,right:a.right,nav:$('nav').getBoundingClientRect()}};
 /* the top menu lies over its buttons, from the same corner. Sideways there is room beside the player, and it may reach further down */
-function topMenu(){const m=$('menu'),c=corner(),w=172,l=c.right-w;m.hidden=false;$('tray').hidden=true;Object.assign(m.style,{width:w+'px',left:l+'px',top:c.top+'px',maxHeight:(l>=c.nav.right?c.nav.bottom:flat.matches?c.nav.bottom:c.nav.top-40)-c.top+'px'})}
+/* a value of the interface (:root in index.html) as a number */
+const px=k=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--'+k));
+function topMenu(){const m=$('menu'),c=corner(),w=px('width-menu'),l=c.right-w;m.hidden=false;$('tray').hidden=true;Object.assign(m.style,{width:w+'px',left:l+'px',top:c.top+'px',maxHeight:(l>=c.nav.right?c.nav.bottom:flat.matches?c.nav.bottom:c.nav.top-40)-c.top+'px'})}
 /* a phone held sideways: the player is one row, and the menus leave as much of the world free as they can */
 const flat=matchMedia('(orientation:landscape) and (max-height:500px)');
-function place(){const P=$('panel');if(flat.matches){const n=$('nav').getBoundingClientRect(),top=corner().top;if(OVER.has(tab)){Object.assign(P.style,{width:n.width+'px',left:n.left+'px',top:'auto',bottom:innerHeight-n.bottom+'px',maxHeight:(tab=='el'?Math.min(210,(n.bottom-top)*.62):n.bottom-top)+'px'});if(PAGES.has(tab)){/* the menu ends above the page, and is whole again without it: topMenu() */$('menu').style.maxHeight=P.getBoundingClientRect().top-8-top+'px';$('menu').querySelector(`[data-go=${tab}]`).scrollIntoView({block:'nearest'})}return}
-  if(tab=='worlds'){Object.assign(P.style,{width:'max-content',left:n.left+'px',top:'auto',bottom:'var(--menu)',maxHeight:n.top-12-top+'px'});return}}
- if(OVER.has(tab)){const w=Math.min(480,innerWidth-16);Object.assign(P.style,{width:w+'px',left:(innerWidth-w)/2+'px',top:'auto',bottom:'max(8px,env(safe-area-inset-bottom))',maxHeight:PAGES.has(tab)?Math.min(560,$('nav').getBoundingClientRect().bottom-$('menu').getBoundingClientRect().bottom-8)+'px':'min(72vh,576px)'});return}
- const w=Math.min(480,innerWidth-16);Object.assign(P.style,{width:w+'px',left:(innerWidth-w)/2+'px',top:'auto',bottom:'var(--menu)',maxHeight:tab=='worlds'?'calc(100dvh - var(--menu) - 76px)':'min(44vh,460px)'})}
+function place(){const P=$('panel');if(flat.matches){const n=$('nav').getBoundingClientRect(),top=corner().top;if(OVER.has(tab)){Object.assign(P.style,{width:n.width+'px',left:n.left+'px',top:'auto',bottom:innerHeight-n.bottom+'px',maxHeight:(tab=='el'?Math.min(210,(n.bottom-top)*.62):n.bottom-top)+'px'});if(PAGES.has(tab)){/* the menu ends above the page, and is whole again without it: topMenu() */$('menu').style.maxHeight=P.getBoundingClientRect().top-px('space-screen')-top+'px';$('menu').querySelector(`[data-go=${tab}]`).scrollIntoView({block:'nearest'})}return}
+  if(tab=='worlds'){Object.assign(P.style,{width:'max-content',left:n.left+'px',top:'auto',bottom:'var(--menu)',maxHeight:n.top-px('space-md')-top+'px'});return}}
+ const w=Math.min(px('width-panel'),innerWidth-2*px('space-screen'));if(OVER.has(tab)){Object.assign(P.style,{width:w+'px',left:(innerWidth-w)/2+'px',top:'auto',bottom:'var(--inset-bottom)',maxHeight:PAGES.has(tab)?Math.min(560,$('nav').getBoundingClientRect().bottom-$('menu').getBoundingClientRect().bottom-px('space-screen'))+'px':'min(72vh,576px)'});return}
+ Object.assign(P.style,{width:w+'px',left:(innerWidth-w)/2+'px',top:'auto',bottom:'var(--menu)',maxHeight:tab=='worlds'?'calc(100dvh - var(--menu) - 76px)':'min(44vh,460px)'})}
 function panel(open){if(lift||turn)return;const P=$('panel');if(open){P.hidden=false;$('tray').hidden=$('modes').hidden=true;if(ANCHOR[tab]=='bmore')topMenu();else $('menu').hidden=true}if(P.hidden)return;P.setAttribute('aria-label',{worlds:'World and scene',music:'Sounds',voice:'Sound of this object',fx:'Effects',art:'Art style',weather:'Weather',world:'World',cam:'Camera',el:'Edit objects',pic:'Picture'}[tab]||'Menu');
  const w=st.world,c=st.cam,L=st.look,x=st.fx;let h='';
  if(tab=='worlds')h=worldsPanel();
@@ -296,7 +297,7 @@ const looping=(v,quiet)=>{SQ.loop=v?1:0;if(M&&!M.run&&!M.go)forget();SQ.from=nul
 const modeNow=()=>SQ.loop?'loop':SQ.mix?'mix':'ord',setMode=m=>{if(m!=modeNow())TR.on=[];if(m!='loop')SQ.mix=m=='mix'?1:0;closeMenu();looping(m=='loop')};
 $('mmix').onclick=()=>setMode('mix');$('mord').onclick=()=>setMode('ord');$('bloop').onclick=()=>setMode('loop');
 /* the menu of the play mode opens over its own button, from there upward. The player goes dark behind it */
-function modes(){const m=$('modes'),b=$('mode').getBoundingClientRect();m.style.bottom=innerHeight-b.bottom-6+'px';m.style.left=b.left-6+'px'}
+function modes(){const m=$('modes'),b=$('mode').getBoundingClientRect();const d=px('space-sm');m.style.bottom=innerHeight-b.bottom-d+'px';m.style.left=b.left-d+'px'}
 $('mode').onclick=()=>{if(!$('modes').hidden)return closeMenu();closeMenu();$('modes').hidden=false;modes();mark()};
 /* ---------- previous and next. TR.back is where you have been since you came in, TR.on is what you went back from: Next returns there first, and so does the scene when its time is over. A named scene comes as it was drawn; what has no name (Random world) is remembered whole ---------- */
 function trail(was,s){if(s.fresh){TR.back=[];TR.on=[];return}if(!was||was.join()==here.join()&&(s.hard||W[here[0]]))return;

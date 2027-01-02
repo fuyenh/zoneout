@@ -10,9 +10,13 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  play:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -24,10 +28,19 @@ jobs:
         run: npm install && npx playwright install --with-deps chromium
       - name: Play the app
         run: npm run smoke
+        env:
+          PART: ${{ matrix.part }}
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pictures
+          name: pictures-${{ matrix.part }}
           path: tests/shots
           if-no-files-found: ignore
+  # main is protected by the check called "test": it passes only when all parts do
+  test:
+    needs: play
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.play.result }}" = success

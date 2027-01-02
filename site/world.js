@@ -445,12 +445,12 @@ gl_FragColor=vec4(mix(c0,c,uAmt),1.);}`,{tC:u(null),tD:u(null),tM:u(null),uPx:PX
 const INKS=[['#0078bf','#ff48b0','#ffe800'],['#00838a','#ff6c2f','#ffdf3a'],['#3d5588','#ff6464','#ffffff'],['#5b3fa6','#ff6f4e','#ffe24a'],['#00754a','#ff7fa8','#ffffff']].map(q=>q.map(c=>new THREE.Color().setStyle(c,THREE.LinearSRGBColorSpace)));
 const riso=pass(`uniform sampler2D tC,tM;uniform vec2 uPx;uniform vec3 uI1,uI2,uI3;uniform float uAmt;
 float L(vec3 c){return dot(c,vec3(.299,.587,.114));}vec2 M;
-vec3 sep(vec2 q){q=(q-.5)*.994+.5;vec2 e=uPx*max(1.,1./(uPx.y*760.))*1.7;vec3 c=(texture2D(tC,q).rgb*2.+texture2D(tC,q+e).rgb+texture2D(tC,q-e).rgb+texture2D(tC,q+vec2(e.x,-e.y)).rgb+texture2D(tC,q+vec2(-e.x,e.y)).rgb)/6.;float l=max(L(c),1e-3),t=clamp(.55+(l-M.x)/(M.y*3.2+.12),0.,1.);c*=mix(1.,t/l,.75);return 1.-clamp(mix(vec3(L(c)),c,1.55),0.,1.);}
+vec3 sep(vec2 q){q=(q-.5)*.994+.5;vec2 e=uPx*max(1.,1./(uPx.y*760.))*.9;vec3 c=(texture2D(tC,q).rgb*2.+texture2D(tC,q+e).rgb+texture2D(tC,q-e).rgb+texture2D(tC,q+vec2(e.x,-e.y)).rgb+texture2D(tC,q+vec2(-e.x,e.y)).rgb)/6.;float l=max(L(c),1e-3),t=clamp(.55+(l-M.x)/(M.y*3.2+.12),0.,1.);c*=mix(1.,t/l,.75);return 1.-clamp(mix(vec3(L(c)),c,1.55),0.,1.);}
 /* one screen: dots on a turned grid that grow until they meet, and the grain of the drum */
-float scr(float d,float a,float cell,float k){vec2 f=gl_FragCoord.xy,q=mat2(cos(a),sin(a),-sin(a),cos(a))*f*6.2832/cell;/* three steps: paper, dots, solid ink */d=mix(d,floor(d*3.+.5)/3.,.86);d=d>.84?1.2:d<.12?-.2:d;float th=.5-.245*(cos(q.x)+cos(q.y))+(gh(floor(f/max(1.,cell*.22))+k)-.5)*.3;return smoothstep(th-.09,th+.09,d*1.12-.05)*(1.-.5*step(.965,gh(floor(f/max(1.,cell*.3))+k*3.)))*(.9+.16*gn(f/cell*.35+k));}
-void main(){vec3 c0=texture2D(tC,vU).rgb;M=texture2D(tM,vec2(.5)).rg;float S=max(1.,1./(uPx.y*760.)),cell=5.2*S;vec2 o=uPx*S;
-vec3 a=sep(vU+o*vec2(-.6,.5)),b=sep(vU+o*vec2(2.7,-1.7)),y=sep(vU+o*vec2(-2.5,-2.2));
-float dk=min(a.r,min(a.g,a.b)),ub=smoothstep(.45,.95,dk),d1=clamp(a.r*.8+dk*.42,0.,1.),/* where it is dark, the dark ink does it alone, so the sheet stays clean */d2=clamp(b.g*1.04-.06-.62*ub,0.,1.),d3=clamp(y.b*1.1-.05-.8*ub,0.,1.);
+float scr(float d,float a,float cell,float k){vec2 f=gl_FragCoord.xy,q=mat2(cos(a),sin(a),-sin(a),cos(a))*f*6.2832/cell;/* five steps, from paper to solid ink. The dots are fine, so more steps can be told apart */d=mix(d,floor(d*5.+.5)/5.,.8);d=d>.9?1.25:d<.08?-.25:d;float th=.5-.245*(cos(q.x)+cos(q.y))+(gh(floor(f/max(1.,cell*.22))+k)-.5)*.2;return smoothstep(th-.15,th+.15,d*1.12-.05)*(1.-.35*step(.975,gh(floor(f/max(1.,cell*.3))+k*3.)))*(.9+.16*gn(f/cell*.35+k));}
+void main(){vec3 c0=texture2D(tC,vU).rgb;M=texture2D(tM,vec2(.5)).rg;float S=max(1.,1./(uPx.y*760.)),cell=max(3.4,2.8*S);vec2 o=uPx*S;
+vec3 a=sep(vU+o*vec2(-.6,.5)),b=sep(vU+o*vec2(1.9,-1.2)),y=sep(vU+o*vec2(-1.7,-1.6));
+float dk=min(a.r,min(a.g,a.b)),ub=smoothstep(.55,1.,dk),d1=clamp(a.r*.84+dk*.36-.17*(1.-a.r),0.,1.),/* where it is dark, the dark ink does it alone, so the sheet stays clean */d2=clamp(b.g*1.04-.06-.5*ub,0.,1.),d3=clamp(y.b*1.1-.05-.62*ub,0.,1.);
 vec3 c=vec3(.968,.95,.905)*(.975+.035*gn(gl_FragCoord.xy*.5/S));
 c*=mix(vec3(1.),uI3,scr(d3,.0,cell,3.));c*=mix(vec3(1.),uI2,scr(d2,1.309,cell,11.));c*=mix(vec3(1.),uI1,scr(d1,.262,cell,23.));
 gl_FragColor=vec4(mix(c0,c,uAmt),1.);}`,{tC:u(null),tM:u(null),uPx:PX,uI1:u(INKS[0][0].clone()),uI2:u(INKS[0][1].clone()),uI3:u(INKS[0][2].clone()),uAmt:u(0)});

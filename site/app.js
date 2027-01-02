@@ -3,21 +3,19 @@ import {F,COMMON,rollElement,growMesh,recipe,rng,clamp,lerp,hsl,hex2,toHex} from
 import {SOUNDS,WAVES,TONAL,deal,makeSound} from './sound.js';
 import {compose,gist,freshSeed,plainGist,OPENINGS} from './score.js';
 import {luck,SPEED} from './chance.js';
+import {KEY,BASE,CAM,LOOK,FX,VOX,safe,slim,safeEl,wet,safeW,PIX,fxOf,readLand,lands,putLands} from './save.js';
 import {makeTilt} from './tilt.js';
 import {ICONS,ready as icons,draw} from './icons.js';
 import {KN,button,paint,turning,turn} from './knob.js';
 import {makeAmbience} from './ambience.js';
 import {SCENES,FIRST,LANDS,LIFE,WEATHER} from './scenes.js';
 icons();document.querySelector('#news svg').innerHTML=ICONS.sounds;
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='growing-world-1',phone=()=>innerWidth<=760,low=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),phone=()=>innerWidth<=760,low=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
 const pick=a=>a[luck()*a.length|0],rnd=(a,b)=>a+luck()*(b-a);let tt;/* full screen shows only the world, so nothing is announced there */
 const toast=(m,act)=>{if(document.body.classList.contains('clean'))return;if(!act&&$('toast').classList.contains('act')&&!$('toast').hidden)return;const t=$('toast');t.textContent=m;t.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.textContent=act[0];b.onclick=()=>{t.hidden=true;act[1]()};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,act?9000:2600)};
 
 /* ---------- worlds ---------- */
 const E=(kind,seed,p={},x={})=>{const e=rollElement(kind,seed);Object.assign(e.p,p);const{shape,...r}=x;Object.assign(e,r);if(shape)Object.assign(e.shape,shape);return e};
-const BASE={time:.5,tint:'#ffffff',clouds:.45,fog:.35,light:1,wind:1,hills:1,waterOn:0,water:.55,waterC:'#1f4a52',g1:'#6c7a3e',g2:'#8d8573',g3:'#8f7a58',grid:0,gridC:'#ff3d7f',air:0,airAmt:.5,airC:'#ffffff',snow:0,lava:0,void:0,stars:0,nebula:0,nebC:'#2f7fd6',land:0,sunDir:0,windDir:70,gust:.35,rain:0,snowfall:0,thunder:0,fire:0,haze:0,hazeC:'#e6cfae',mist:0,indoor:0,puff:0,vol:0,sea:0};
-const CAM={speed:7,alt:3.6,side:0,yaw:0,pitch:0,fov:62,sway:1,bounce:.3,focus:16},LOOK={bloom:.9,exposure:1,contrast:1.05,saturation:1.08,hue:0,ao:.8,dof:.14,rays:.9,vignette:.4,grain:.25,fringe:.2,kaleido:0,mirror:0,fade:1};
-const FX={grid:0,cell:3,line:1.4,lineC:'#5cf2cf',place:0,noise:0,ntype:0,nscale:2,nspeed:.6,nglow:0,nglowC:'#ffb35c',iri:0,iriS:1,wave:0,wlen:26,ripple:0,glitch:0,slice:0,static:0,beat:0,toon:0,ink:.6,paint:.6,clay:0,woven:0,wash:0,riso:0,pix:0,pixN:144,pixD:.7,pixG:.4,ref:.5,refBlur:.35,refRip:.35};
 const KEEP=()=>({lineC:st.fx.lineC,nglowC:st.fx.nglowC,ref:st.fx.ref,refBlur:st.fx.refBlur,refRip:st.fx.refRip,...Object.fromEntries(ART.map(k=>[k,st.fx[k]]))});
 /* art styles sit on top of the other effects; tap again to switch one off */
 const ART=['toon','ink','paint','clay','woven','wash','riso','pix','pixN','pixD','pixG'];/* every scene is printed with the same inks each time */const inksOf=()=>Math.max(0,Object.keys(W).indexOf(st.name))*2+(st.scene||0);
@@ -45,12 +43,9 @@ function randomWorld(){const h=luck(),kinds=Object.keys(F).filter(k=>!F[k].hidde
 const st={world:{...BASE},cam:{...CAM},look:{...LOOK},fx:{...FX},elements:[],fogMul:1,name:'Forest',scene:0},cfg={bpm:120,q:low?1:2,evolve:0,crowd:.5,vol:.8,mstyle:0,mlen:2};
 let sel=null,tab='el',planting=false,world=null,want=null,phase=0;
 /* the controls of one voice: key, name, what it does to the model, range, resting value */
-const VOX=[['pi','Pitch','low is big',-1,1,0],['len','Length','long is tall',-1,1,0],['br','Brightness','bright shines',-1,1,0],['wob','Wobble','it writhes',0,1,0],['grit','Grit','',0,1,0],['busy','How often','more of them',-1,1,0],['ec','Echo','it pulses again',0,1,0],['vol','Volume','it swells',0,2,1]],ROUGH={sine:'it bulges',triangle:'facets',sawtooth:'spikes',square:'blocks'};
-const slim=e=>({kind:e.kind,seed:e.seed,shape:e.shape,p:e.p,c1:e.c1,c2:e.c2,win:e.win,recipe:e.recipe,name:e.name,rg:e.rg,snd:e.snd,auto:e.auto?1:0,odd:e.odd?1:0,deco:e.deco?1:0,z:e.asleep?1:0});
+const ROUGH={sine:'it bulges',triangle:'facets',sawtooth:'spikes',square:'blocks'};
 /* the land that stands here. st.name is already the next one while that is still being built, so a save goes by this */let here=null;const dump=()=>({v:1,name:here?here[0]:st.name,scene:here?here[1]:st.scene,world:st.world,cam:st.cam,look:st.look,fx:st.fx,cfg,els:st.elements.filter(e=>!e.dying&&!e.guest&&e.kind!='model').map(slim),t:Date.now(),s:world?.cam.s||0,th:shot,wx:wxOn,ws:{on:WS.on?1:0,seed:WS.seed,step:Math.floor(beat*4),x:WS.x,mix:WS.mix,mute:WS.mute?1:0,mine:[...WS.mine],sky:WS.sky||'',was:WS.was,mu:WS.on&&snd?.score||0,op:WS.op||0,gr:WS.on&&snd?.ground||0}});const freeze=()=>JSON.parse(JSON.stringify(dump()));let shot='',ready=0;/* false until you are in a land, so that opening the app never overwrites the last one */
 let sv,rev=0,epoch=0;const flush=()=>{clearTimeout(sv);if(ready)try{localStorage.setItem(KEY,JSON.stringify(dump()))}catch(e){}},save=()=>{rev++;clearTimeout(sv);sv=setTimeout(flush,600)};
-const HEX=/^#[0-9a-f]{6}$/i,safe=(o,d)=>{const r={...d};for(const k in d){const v=o?.[k];if(typeof d[k]=='string'){if(HEX.test(v))r[k]=v}else if(isFinite(v)&&v!==null)r[k]=+v}return r};
-function safeEl(o){if(!o||!Object.hasOwn(F,o.kind)||o.kind=='model'||(o.kind=='recipe'&&!Array.isArray(o.recipe?.parts)))return null;const e=rollElement(o.kind,o.seed>>>0);e.p=safe(o.p,e.p);for(const q of F[o.kind].shape)if(isFinite(o.shape?.[q.k]))e.shape[q.k]=clamp(+o.shape[q.k],q.a,q.b);for(const k of['c1','c2'])if(HEX.test(o[k]))e[k]=o[k];if(isFinite(o.win))e.win=+o.win;if(o.recipe)e.recipe=o.recipe;if(o.name)e.name=String(o.name).slice(0,28);if(o.rg)e.rg=o.rg|0;if(o.auto)e.auto=1;if(o.odd)e.odd=1;if(o.deco)e.deco=1;if(o.z)e.zz=1;if(o.snd&&Object.hasOwn(SOUNDS,o.snd.k)&&Object.hasOwn(WAVES,o.snd.w)){e.snd={k:o.snd.k,w:o.snd.w,seed:o.snd.seed|0};if(o.snd.u)e.snd.u=1;if(o.snd.wu)e.snd.wu=1;for(const[k,,,a,b]of VOX)if(isFinite(o.snd[k]))e.snd[k]=clamp(+o.snd[k],a,b)}return e}
 /* trains need rails: give them plain track where a world has no line of its own */
 const onRails=els=>{if(els.some(e=>F[e.kind].run)&&!els.some(e=>F[e.kind].bay))els.push(rollElement('track'));return els};
 function addEl(e,quiet){if(!quiet&&F[e.kind].run){const on=st.elements.filter(x=>!x.dying);if(on.some(x=>x.kind=='vault')&&!on.some(x=>F[x.kind].rails)){toast('This station has only your own track, so trains cannot pass here.');return}if(!on.some(x=>F[x.kind].bay))addEl(rollElement('track'),true)}e.id||=luck().toString(36).slice(2,9);if(!quiet)e.hot=1;world.build(e);st.elements.push(e);e.cv=document.createElement('canvas');world.portrait(e,e.cv);if(!quiet){sel=e;tab='el';dock();panel(true)}save()}
@@ -138,7 +133,7 @@ const TG={
  woven:{n:'Woven',g:'x',k:'woven',on:{woven:1}},
  wash:{n:'Ink wash',g:'x',k:'wash',on:{wash:1}},
  riso:{n:'Risograph',g:'x',k:'riso',on:{riso:1}},
- ...Object.fromEntries([[1,'Game Boy',144,.7,.4],[5,'Big pixels',120,.3,0]].map(([i,n,N,D,G])=>['pix'+i,{n,g:'x',k:'pix',is:v=>v==i,on:{pix:i,pixN:N,pixD:D,pixG:G}}])),
+ ...Object.fromEntries([[1,'Game Boy'],[5,'Big pixels']].map(([i,n])=>['pix'+i,{n,g:'x',k:'pix',is:v=>v==i,on:PIX[i]}])),
  waterOn:{n:'Water',g:'w',k:'waterOn',on:{waterOn:1}},
  wind:{n:'Wind',g:'w',k:'wind',on:{wind:1}},
  clouds:{n:'Clouds',g:'w',k:'clouds',on:{clouds:.5}},
@@ -163,7 +158,7 @@ const TG={
  vignette:{n:'Vignette',g:'l',k:'vignette',on:{vignette:.4}},
  grain:{n:'Film grain',g:'l',k:'grain',on:{grain:.25}},
  fringe:{n:'Color fringe',g:'l',k:'fringe',on:{fringe:.6}}};
-const FXL=['ref','grid','place','noise','nglow','iri','wave','ripple','glitch','slice','static','kaleido','mirror','beat'],ARTL=['toon','clay','woven','wash','riso','pix1','pix5'],artOn=a=>{for(const k of ARTL)if(k!=a&&isOn(k)){WS.mine.delete(k);flip(k)}if(a){WS.mine[isOn(a)?'delete':'add'](a);flip(a)}},/* three screens are gone: lands saved with one of them open with the nearest that is left */fxOf=o=>{const x=safe(o,FX);if([2,3,4].includes(x.pix))Object.assign(x,TG[x.pix==2?'pix1':'pix5'].on);return x};
+const FXL=['ref','grid','place','noise','nglow','iri','wave','ripple','glitch','slice','static','kaleido','mirror','beat'],ARTL=['toon','clay','woven','wash','riso','pix1','pix5'],artOn=a=>{for(const k of ARTL)if(k!=a&&isOn(k)){WS.mine.delete(k);flip(k)}if(a){WS.mine[isOn(a)?'delete':'add'](a);flip(a)}};
 const isOn=id=>{const t=TG[id],v=src(t.g)[t.k];return t.is?t.is(v):v>.004};
 function flip(id){const t=TG[id],o=src(t.g);if(isOn(id)){mem[id]=Object.fromEntries(Object.keys(t.on).map(k=>[k,o[k]]));o[t.k]=0}else Object.assign(o,t.on,mem[id]);if(t.g=='w'){delete J.to[t.k];wxOn=''}if(A.src=='world'&&HEARD[id])snd.sting(isOn(id));t.then?.(isOn(id));badge();save();panel()}
 const HEARD={ref:'every tune answered a beat later',grid:'metal chimes',place:'a strict marimba line',noise:'a wobbling bass',nglow:'a warm buzzing drone',iri:'glassy notes that slide',wave:'a swell like surf, once a bar',ripple:'quick runs of notes',glitch:'stutters and torn bleeps',slice:'chopped chords',static:'radio crackle',kaleido:'notes spinning left and right',mirror:'a chord played backward',beat:'a harder, snappier beat',toon:'cartoon boings, short notes',clay:'round, squashy pops',woven:'the soft shuttle of a loom, left and right',wash:'one plucked string, left to ring',riso:'the thump and shuffle of a press',pix1:'chip sound and coins',pix5:'chip sound and coins',wind:'gusts that whistle',rain:'drops in key, and hiss',snowfall:'glassy sparkles',snow:'softer, colder notes',thunder:'claps and rumble',fire:'crackle and roar',haze:'a high shimmer',fog:'slow breaths of air, and now and then a distant horn',mist:'breathing voices',lava:'deep bubbles',waterOn:'trickling water'};
@@ -247,7 +242,7 @@ const tapped=x=>{const b=x.target.closest('button');if(!b)return;if(b.classList.
  case'nofx':Object.assign(st.fx,FX,{ref:0},Object.fromEntries(ART.map(k=>[k,st.fx[k]])));st.look.kaleido=st.look.mirror=0;badge();panel();save();break;
  case'opts':openTray(e);break;case'again':again(e);break;case'keep':keepLand();break;case'home':goHome();break;case'seed':e.seed=luck()*1e9|0;rebuild(e);e.rg=(e.rg||0)+1;world.regrow(e,true);save();break;case'twin':{const n=safeEl(slim(e))||null;if(!n){toast('Your own models cannot be twinned.');break}n.seed=luck()*1e9|0;n.p.height*=rnd(.5,1.4);addEl(n);break}case'del':removeEl(e);break;case'plant':planting=!planting;panel();if(planting)toast('Tap the ground to plant '+nameOf(e).toLowerCase());break;
  case'rworld':travel('Random');break;case'bolt':strike();break;}};$('pb').addEventListener('click',tapped);$('menu').addEventListener('click',tapped);addEventListener('resize',()=>{if(!$('modes').hidden)modes();if(!$('menu').hidden)topMenu();if(!$('panel').hidden)place()});
-function load(o,then){const els=(o.els||[]).map(safeEl).filter(Boolean);if(!Array.isArray(o.els))throw 0;st.name=W[o.name]||o.name=='Random'?o.name:'';st.scene=W[st.name]?clamp(Math.round(+o.scene||0),0,4):0;want={fresh:here?.join()!=[st.name,st.scene].join(),world:safeW(o.world),cam:safe(o.cam,CAM),look:safe(o.look,LOOK),fx:fxOf(o.fx),els,hard:1,then};if(M&&!M.run)forget()}
+function load(o,then){const{name,scene,...land}=readLand(o,Object.keys(W));st.name=name;st.scene=scene;want={...land,fresh:here?.join()!=[name,scene].join(),hard:1,then};if(M&&!M.run)forget()}
 
 /* one slider for how crowded the whole world is */
 function crowd(v){cfg.crowd=v<.012?0:clamp(v);const e=$('r-g-crowd'),c=cfg.crowd;e.value=c;e.style.setProperty('--p',c*100+'%');e.setAttribute('aria-valuetext',!c?'Off':c<.3?'Loose':c<.62?'Medium':c<.88?'Dense':'Packed');if(c&&typeof beat=='number'){GR.at=Math.min(GR.at,beat+pace());WS.join=Math.min(WS.join||0,beat+pace())}for(const e of extras().slice(room()))e.dying=1;save()}
@@ -473,7 +468,7 @@ function sky(x){const b=home||st.world,t={rain:0,snowfall:0,thunder:0,fire:0,haz
 function setSky(x){if(A.src=='world')snd.sting(1);J.to={};Object.assign(st.world,sky(x));wxOn=x;save();panel()}
 const anySky=()=>setSky(pick(Object.keys(WXN).filter(k=>k!=wxOn)));
 /* older worlds kept rain and snow among the floating particles */
-const wet=w=>{if(w.air==3){w.rain=w.airAmt??.5;w.air=0}else if(w.air==2&&w.snow>.3){w.snowfall=w.airAmt??.5;w.air=0}return w},safeW=o=>wet(safe(o,BASE));
+
 /* lightning: a bolt somewhere ahead, two soft flickers, then thunder. Never more than one strike in three seconds */
 const BO={x:0,z:-1,seed:0,k:0,s:9},calmEyes=matchMedia('(prefers-reduced-motion: reduce)').matches;let nextBolt=0,lastBolt=-9;
 function strike(){if(T-lastBolt<3||st.world.void>.5)return false;lastBolt=T;const y=world.camera.rotation.y+rnd(-.5,.5);BO.x=-Math.sin(y);BO.z=-Math.cos(y);BO.seed=luck()*90;BO.s=0;rumble(rnd(.3,1.6))}
@@ -572,7 +567,7 @@ function airOff(fade=1.6){clearInterval(abT);AB?.stop(fade);clearTimeout(abOff);
 $('ws').onclick=()=>{hushed=heardHere();try{localStorage.setItem(HK,hushed?'1':'0')}catch(e){}hushed?airOff(.6):airOn(1)};
 $('wait').addEventListener('click',e=>{if(HOME&&!e.target.closest('#ws,#mw,#mc,[data-l]')&&!heardHere())airOn(1)});
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else airOn()});
-let LAST=null;const SV=KEY+'-saves',lands=()=>{try{const l=JSON.parse(localStorage.getItem(SV));return Array.isArray(l)?l.filter(x=>x&&Array.isArray(x.els)):[]}catch(e){return[]}},putLands=l=>{for(;;)try{localStorage.setItem(SV,JSON.stringify(l));return true}catch(e){const i=l.findLastIndex(x=>x.auto);if(i<0||l.length<2)return false;l.splice(i,1)}};
+let LAST=null;
 const landName=o=>[W[o.name]?o.name:'Mixed land',W[o.name]?sceneName(o.name,o.scene|0):''].filter(Boolean).join(', '),ago=t=>{const m=(Date.now()-t)/6e4;return!isFinite(m)?'':m<1.5?'just now':m<60?Math.round(m)+' minutes ago':m<1440?(q=>q+(q==1?' hour ago':' hours ago'))(Math.round(m/60)):m<2880?'yesterday':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const setAside=o=>{if(!o?.els?.length)return;const l=lands();if(l.some(x=>x.t==o.t))return;const k=[{...o,auto:1},...l],old=k.filter(x=>x.auto).slice(3);putLands(k.filter(x=>!old.includes(x)))};
 function keepLand(){shotAt=0;onShot=()=>{const l=[{...dump(),auto:0},...lands()].slice(0,24);toast(putLands(l)?'Saved. Find it under Load on the start screen.':'This browser has no room left. Delete a saved world under Load on the start screen first.')}}

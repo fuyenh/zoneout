@@ -40,7 +40,7 @@ jobs:
           if [ "$PART" = 4 ] && [ "$EVENT" = pull_request ]; then
             files=$(git diff --name-only HEAD^1 HEAD)
             echo "$files"
-            echo "$files" | grep -qvE '^(.*\.md|site/(index\.html|about\.html|design/.*|worlds/.*|pictures/.*|icons\.js|knob\.js|sound\.js|score\.js|identity\.js|ambience\.js|robots\.txt|sitemap\.xml|site\.webmanifest|icon-.*|share\.jpg)|tests/(check|design|music|fake-audio|tilt|plants|ground)\.mjs|tools/.*|vercel\.json)$' || go=no
+            echo "$files" | grep -qvE '^(.*\.md|site/(index\.html|about\.html|design/.*|worlds/.*|pictures/.*|icons\.js|knob\.js|sound\.js|score\.js|identity\.js|ambience\.js|robots\.txt|sitemap\.xml|site\.webmanifest|icon-.*|share\.jpg)|tests/(check|design|saves|music|fake-audio|tilt|plants|ground)\.mjs|tests/lands/.*|tools/.*|vercel\.json)$' || go=no
           fi
           echo "3D test: $go"
           echo "go=$go" >> "$GITHUB_OUTPUT"

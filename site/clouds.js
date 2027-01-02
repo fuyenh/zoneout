@@ -23,7 +23,9 @@ float dens(vec3 p,vec3 f,float near){float s=body(p,f.x);if(s<=0.)return 0.;vec3
  /* wisps where it is low, billows where it is high */
  w=mix(w,1.-w,smoothstep(.12,.45,f.z));s=min(1.,cut(s,w*mix(.55,.85,near)*(1.-s))*2.8);return s*mix(1.15,.85,f.z);}
 `;
-export function makeClouds(renderer,{run,pass,low,camera,G,skyU,fog}){
+/* a box of noise, made once and shared by the clouds and the smoke, a few layers a picture */
+let BOX=null;
+function noiseBox(run,pass){if(BOX)return BOX;
  const noiseT=new THREE.WebGL3DRenderTarget(N,N,N,{depthBuffer:false});Object.assign(noiseT.texture,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,wrapR:THREE.RepeatWrapping,generateMipmaps:false});
  /* r: Perlin noise opened up by Worley noise. gba: Worley noise, finer and finer */
  const noiseM=pass(`uniform float uZ;vec3 h3(ivec3 i,int n){uvec3 q=uvec3((i%n+n)%n)*uvec3(1597334673u,3812015801u,2798796415u);uint k=(q.x^q.y^q.z)+uint(n)*747796405u;k=(k^(k>>15))*2246822519u;uvec3 r=uvec3(k,k*3266489917u,(k^(k>>13))*668265263u);r^=r>>16;return vec3(r)/4294967296.;}
@@ -36,6 +38,15 @@ void main(){vec3 p=vec3(vU,uZ);float a=0.,k=.5;int n=4;for(int i=0;i<4;i++){a+=k
 float w4=worley(p,5),w8=worley(p,10),w16=worley(p,20),w=w4*.625+w8*.25+w16*.125;float b=clamp((pf*.55+.45-(1.-w))/max(w,.01),0.,1.);b=clamp(mix(b,w,.5)*1.35-.08,0.,1.);
 gl_FragColor=vec4(b,worley(p,6),worley(p,12),worley(p,24));}`,{uZ:u(0)});
  let baked=0,ready=false;const bake=()=>{for(let i=0;i<8&&baked<N;i++,baked++){noiseM.uniforms.uZ.value=(baked+.5)/N;run(noiseM,noiseT,baked)}ready=baked>=N};
+ return BOX={target:noiseT,bake,get ready(){return ready}}}
+function softPasses(pass,U){
+ /* two soft passes: the grain of the few steps melts, the edges of islands and columns stay. Neighbours count only when they lie at the same depth */
+ const ND=`uniform vec4 uP;uniform sampler2D tD,tC;float lz(vec2 v){float d=texture2D(tD,v).r*2.-1.;return min(300.,2.*uP.x*uP.y/(uP.y+uP.x-d*(uP.y-uP.x)));}`;
+ const mend=pass(ND+`uniform vec2 uS;void main(){float z=lz(vU),w=0.;vec4 s=vec4(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 q=vU+vec2(x,y)*uS;float k=(2.-abs(float(x)))*(2.-abs(float(y)))/(1.+60.*abs(lz(q)-z)/z);s+=texture2D(tC,q)*k;w+=k;}gl_FragColor=s/w;}`,{tC:u(null),tD:U.tD,uP:U.uP,uS:u(new THREE.Vector2)});
+ const lay=pass(ND+`uniform sampler2D tA;uniform vec2 uS;void main(){float z=lz(vU);vec2 g=vU/uS-.5,i=floor(g),f=g-i;vec4 s=vec4(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vec2(x,y),q=(i+o+.5)*uS,b=mix(1.-f,f,o);float k=(b.x*b.y+1e-3)/(1.+60.*abs(lz(q)-z)/z);s+=texture2D(tC,q)*k;w+=k;}s/=w;gl_FragColor=vec4(texture2D(tA,vU).rgb*s.a+s.rgb,s.a);}`,{tC:u(null),tA:u(null),tD:U.tD,uP:U.uP,uS:mend.uniforms.uS});
+ return{mend,lay}}
+export function makeClouds(renderer,{run,pass,low,camera,G,skyU,fog}){
+ const air=noiseBox(run,pass),noiseT=air.target,bake=air.bake;
  /* ---- the map ---- */
  const rt=(w,h,type=THREE.HalfFloatType)=>new THREE.WebGLRenderTarget(w,h,{type,depthBuffer:false}),spotT=rt(MAP,MAP),mapT=rt(MAP,MAP);
  const sg=new THREE.InstancedBufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));sg.setIndex([0,1,2,0,2,3]);const PA=new THREE.InstancedBufferAttribute(new Float32Array(MAXP*3),3),PB=new THREE.InstancedBufferAttribute(new Float32Array(MAXP*2),2);sg.setAttribute('a',PA);sg.setAttribute('b',PB);
@@ -84,13 +95,10 @@ for(int i=0;i<32;i++){if(t>=t1||T<.015)break;vec3 p=uCp+r*t;vec4 m=map(p);vec3 f
 /* below the horizon the cloud sea goes on and on */
 if(open&&r.y<0.){float k=smoothstep(0.,-.07,r.y)*uK;S+=T*k*mix(uFog,(uSunC*.42+uTop*.8)*uTint,.45);T*=1.-k;}
 T=T<.02?0.:T;gl_FragColor=vec4(S,T);}`.replace(/LT/g,low?'4':'5'),U);
- /* two soft passes: the grain of the few steps melts, the edges of islands and columns stay. Neighbours count only when they lie at the same depth */
- const ND=`uniform vec4 uP;uniform sampler2D tD,tC;float lz(vec2 v){float d=texture2D(tD,v).r*2.-1.;return min(300.,2.*uP.x*uP.y/(uP.y+uP.x-d*(uP.y-uP.x)));}`;
- const mend=pass(ND+`uniform vec2 uS;void main(){float z=lz(vU),w=0.;vec4 s=vec4(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 q=vU+vec2(x,y)*uS;float k=(2.-abs(float(x)))*(2.-abs(float(y)))/(1.+60.*abs(lz(q)-z)/z);s+=texture2D(tC,q)*k;w+=k;}gl_FragColor=s/w;}`,{tC:u(null),tD:U.tD,uP:U.uP,uS:u(new THREE.Vector2)});
- const lay=pass(ND+`uniform sampler2D tA;uniform vec2 uS;void main(){float z=lz(vU);vec2 g=vU/uS-.5,i=floor(g),f=g-i;vec4 s=vec4(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vec2(x,y),q=(i+o+.5)*uS,b=mix(1.-f,f,o);float k=(b.x*b.y+1e-3)/(1.+60.*abs(lz(q)-z)/z);s+=texture2D(tC,q)*k;w+=k;}s/=w;gl_FragColor=vec4(texture2D(tA,vU).rgb*s.a+s.rgb,s.a);}`,{tC:u(null),tA:u(null),tD:U.tD,uP:U.uP,uS:mend.uniforms.uS});
+ const{mend,lay}=softPasses(pass,U);
  let A=null,B=null,out=null,W=0,H=0,div=2;const drop=()=>{A?.dispose();B?.dispose();out?.dispose();A=B=out=null};
  const wind=new THREE.Vector3;let fr=0;
- return{get ready(){return ready},bake,drop,
+ return{get ready(){return air.ready},bake,drop,
   /* 2: half size. 1: a third, for phones that are nearly fast enough */
   fine(l){const d=l>1?2:3;if(d!=div){div=d;drop()}},
   /* els: the cloud objects. k: 0..1, how much of them is soft */
@@ -107,3 +115,40 @@ T=T<.02?0.:T;gl_FragColor=vec4(S,T);}`.replace(/LT/g,low?'4':'5'),U);
    U.uFog.value.copy(fog.color);U.uDen.value=fog.density;
    {const c=U.uTint.value.setRGB(0,0,0),g=U.uGlow.value.setRGB(0,0,0),t=new THREE.Color;let n=0;for(const e of els){const a=(e.spots?.length||0)/5+.01;n+=a;t.set(e.c1);c.r+=t.r*a;c.g+=t.g*a;c.b+=t.b*a;t.set(e.c2).multiplyScalar(a*.5*(e.shape.lit??.4)*e.U.uGlow.value*(1+e.U.uPump.value*G.uBeat.value*.45));g.add(t)}if(n){c.multiplyScalar(1/n);g.multiplyScalar(1/n)}else c.setRGB(1,1,1)}
    U.uHit.value.copy(hit);run(rays,A);mend.uniforms.tC.value=A.texture;run(mend,B);lay.uniforms.tC.value=B.texture;lay.uniforms.tA.value=main.texture;run(lay,out);return out}}}
+
+/* The smoke of volcanoes: a plume over each crater that widens, leans over with the wind and rises for ever. Made like the clouds: one ray for each pixel of a small picture, and only inside the plumes.
+   Its noise lives in the measure of the plume itself (L counts how many widths high a point is), so the billows swell as they climb. uA: crater and its radius. uB: height, drift to x and z, how much. uC: color and strength of the fire below */
+export const PLUMES=6;
+export function makeSmoke(renderer,{run,pass,low,camera,G,skyU,fog}){const air=noiseBox(run,pass),rt=(w,h)=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false});
+ const bn=new THREE.DataTexture(blue(),BN,BN,THREE.RedFormat);bn.wrapS=bn.wrapT=THREE.RepeatWrapping;bn.needsUpdate=true;const four=()=>u(Array.from({length:PLUMES},()=>new THREE.Vector4));
+ const U={tD:u(null),tN:u(air.target.texture),tB:u(bn),uA:four(),uB:four(),uC:four(),uNum:u(0),uTime:G.uT,uP:u(new THREE.Vector4),uCM:u(camera.matrixWorld),uCp:u(camera.position),uSun:skyU.uSun,uSunC:u(new THREE.Color),uTop:u(new THREE.Color),uLow:u(new THREE.Color),uFog:u(new THREE.Color),uDen:u(.003),uFr:u(0)};
+ const rays=pass(`precision highp sampler3D;uniform sampler2D tD,tB;uniform sampler3D tN;uniform vec4 uA[${PLUMES}],uB[${PLUMES}],uC[${PLUMES}],uP;uniform int uNum;uniform mat4 uCM;uniform vec3 uCp,uSun,uSunC,uTop,uLow,uFog;uniform float uTime,uDen,uFr;
+const float WIDE=.32;
+float cut(float v,float lo){return clamp((v-lo)/max(1.-lo,.001),0.,1.);}float hg(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(k*sqrt(k));}
+/* where a point lies in the plume: xy from the axis in widths, z height 0..1 */
+vec3 at(vec3 p,vec4 a,vec4 b,out float R){float h=max(p.y-a.y,0.),s=h/b.x;R=a.w*.82+WIDE*h;return vec3((p.xz-a.xz-b.yz*pow(s,1.5))/R,s);}
+void main(){float d=texture2D(tD,vU).r,z=2.*uP.x*uP.y/(uP.y+uP.x-(d*2.-1.)*(uP.y-uP.x));vec3 r=(uCM*vec4((vU*2.-1.)*vec2(uP.z*uP.w,uP.w),-1.,0.)).xyz;float len=length(r);r/=len;float end=d>.99999?1e5:z*len,j=fract(texture2D(tB,gl_FragCoord.xy/${BN}.).r+uFr),T=1.,c=dot(r,uSun),ph=mix(hg(c,-.15),hg(c,.6),.4);vec3 S=vec3(0.);
+for(int i=0;i<${PLUMES};i++){if(i>=uNum||T<.02)break;vec4 a=uA[i],b=uB[i];
+ /* a leaning tube that holds all of the plume: where the ray enters and leaves it */
+ vec3 ax=normalize(vec3(b.y,b.x,b.z)),o=uCp-a.xyz;float Rm=a.w*.82+WIDE*b.x+.15*length(b.yz);vec3 e=r-ax*dot(r,ax),f=o-ax*dot(o,ax);float A=dot(e,e),B=dot(e,f),C=dot(f,f)-Rm*Rm,D=B*B-A*C;if(D<=0.||A<1e-5)continue;D=sqrt(D);float t0=max((-B-D)/A,.3),t1=min((-B+D)/A,end);
+ float y0=(a.y-a.w*.25-uCp.y)/r.y,y1=(a.y+b.x-uCp.y)/r.y;if(abs(r.y)>1e-4){t0=max(t0,min(y0,y1));t1=min(t1,max(y0,y1));}if(t1<=t0)continue;
+ float dt=(t1-t0)/float(ST),t=t0+dt*j;
+ for(int k=0;k<ST;k++,t+=dt){if(T<.02)break;vec3 p=uCp+r*t;float R;vec3 q=at(p,a,b,R);float m=length(q.xy);if(m>1.||q.z>=1.)continue;
+  float L=log(R/(a.w*.82))/WIDE,up=L*.8-uTime*.3;vec3 n=vec3(q.x,up,q.y)*.27+float(i)*.37;float body=texture(tN,n).r,s=cut(body,1.-min(1.,(1.-m)*1.75));if(s<=0.)continue;
+  vec3 w=texture(tN,n*1.9+vec3(0.,-uTime*.03,0.)).gba;float bil=dot(w,vec3(.6,.28,.12));s=min(1.,cut(s,(1.-bil)*.95*(1.-s*.7))*3.4);if(s<.01)continue;
+  float x=s*b.w*mix(8.,2.6,sqrt(q.z))/R*smoothstep(1.,.45,q.z),ab=0.;
+  /* how much smoke lies towards the sun: three steps, in widths */
+  for(int l=1;l<=3;l++){float R2;vec3 q2=at(p+uSun*R*.3*float(l),a,b,R2);ab+=clamp((1.-length(q2.xy))*1.5,0.,1.);}ab=ab*.8*(1.2-.6*q.z)+(1.-bil)*2.1;/* the folds between the billows lie in shade */
+  vec3 al=mix(vec3(.2,.18,.17),vec3(.66,.63,.62),smoothstep(0.,.7,q.z));vec3 Lt=al*(uSunC*(exp(-ab*1.7)*(ph*.7+.45)+exp(-ab*.4)*.16)+mix(uLow,uTop,clamp(.35+.4*q.z+.25*(1.-m),0.,1.))*(.18+1.05*bil*bil));
+  /* the fire in the crater lights it from below, and shows through where it is thin */
+  float hi=(p.y-a.y)/a.w;Lt+=uC[i].rgb*uC[i].w*(exp(-hi*.95)*(.1+2.*bil*bil*bil)+.07*exp(-hi*.3));
+  float fg=uDen*t*.8;Lt=mix(uFog,Lt,exp(-fg*fg));float oq=exp(-x*dt);S+=T*Lt*(1.-oq);T*=oq;}}
+T=T<.02?0.:T;gl_FragColor=vec4(S,T);}`.replace(/\bST\b/g,low?'14':'22'),U),{mend,lay}=softPasses(pass,U);
+ let A=null,B=null,out=null,W=0,H=0,div=2,fr=0;const drop=()=>{A?.dispose();B?.dispose();out?.dispose();A=B=out=null},C=new THREE.Color;
+ return{get ready(){return air.ready},bake:air.bake,drop,fine(l){const d=l>1?2:3;if(d!=div){div=d;drop()}},
+  /* list: one {x,y,z,r,h,k,c,g} for each crater: place, radius, height of the plume, how much of it, color and strength of the fire */
+  draw(main,list,w){if(!out||W!=main.width||H!=main.height){drop();W=main.width;H=main.height;const a=Math.ceil(W/div),b=Math.ceil(H/div);A=rt(a,b);B=rt(a,b);out=rt(W,H);mend.uniforms.uS.value.set(1/a,1/b)}
+   const v=G.uWd.value,lean=Math.min(1.1,.22+.34*w.wind);list.forEach((q,i)=>{U.uA.value[i].set(q.x,q.y,q.z,q.r);U.uB.value[i].set(q.h,v.x*q.h*lean,v.y*q.h*lean,q.k);C.set(q.c);U.uC.value[i].set(C.r,C.g,C.b,q.g)});U.uNum.value=list.length;
+   U.uP.value.set(camera.near,camera.far,camera.aspect,Math.tan(camera.fov*Math.PI/360));U.tD.value=main.depthTexture;U.uFr.value=fr=(fr+.61803)%1;
+   U.uSunC.value.copy(G.uSunC.value).multiplyScalar(.8);U.uTop.value.copy(skyU.uTop.value).lerp(skyU.uHor.value,.5).multiplyScalar(.85*w.light);U.uLow.value.copy(skyU.uHor.value).lerp(skyU.uTop.value,.5).multiplyScalar(.45*w.light);{const b=skyU.uBolt.value.w;if(b>.004)for(const c of[U.uTop.value,U.uLow.value]){c.r+=b*.5;c.g+=b*.6;c.b+=b*.85}}
+   U.uFog.value.copy(fog.color);U.uDen.value=fog.density;run(rays,A);mend.uniforms.tC.value=A.texture;run(mend,B);lay.uniforms.tC.value=B.texture;lay.uniforms.tA.value=main.texture;run(lay,out);return out}}}

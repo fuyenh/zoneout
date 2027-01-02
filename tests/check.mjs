@@ -17,6 +17,8 @@ const mb=l=>l.reduce((s,f)=>s+statSync(path.join(site,f)).size,0)/1e6,shots=file
 {const{ICONS,symbol}=await import('../site/icons.js'),app=read('app.js');for(const[all,k]of html.matchAll(/<symbol id="i-([\w-]+)"[\s\S]*?<\/symbol>/g))if(!ICONS[k]||all!=symbol(k))bad.push(`index.html: its copy of the icon "${k}" is not the one in icons.js`);
 const used=new Set([...(html+app).matchAll(/#i-([\w-]+)"/g)].map(m=>m[1]).filter(k=>k!='wave-'));for(const[,l]of app.matchAll(/\bdraw\(\w+,([^;]*?)\)(?=[;},:])/g))for(const[,k]of l.matchAll(/'([a-z]+(?:-[a-z]+)*)'/g))if(ICONS[k])used.add(k);for(const k of used)if(!ICONS[k])bad.push(`there is no icon "${k}" in icons.js`);
 for(const k in ICONS)if(!used.has(k)&&!k.startsWith('wave-'))bad.push(`the icon "${k}" in icons.js is not used anywhere`);if(!read('about.html').includes(ICONS.back))bad.push('the pages have another arrow than icons.js: run node tools/pages.mjs')}
+/* whatever the app leaves to chance goes through chance.js, so that the browser test can repeat it */
+for(const f of['app.js','growers.js'])if(/Math\.random/.test(read(f)))bad.push(f+' uses Math.random: use luck() from chance.js');
 /* the interface keeps to the design system, and the test for that still notices what it should */
 {const{design,tried}=await import('./design.mjs'),{ICONS}=await import('../site/icons.js');bad.push(...design({icons:ICONS}),...tried(ICONS))}
 if(bad.length){console.error('FAILED\n- '+bad.join('\n- '));process.exit(1)}console.log(`All good: ${files.length} files, ${size.toFixed(1)} MB in total, start page ${first.toFixed(0)} KB`);

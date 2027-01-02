@@ -22,6 +22,7 @@ To go back, open Deployments in Vercel, pick an older one and promote it to prod
 |---|---|
 | `index.html` | Layout, styles and the painted start screen |
 | `app.js` | Menus, saving, the journey, linking sound to the world |
+| `chance.js` | All luck, and how fast scenes change: one place that a test can take hold of |
 | `world.js` | Three.js scene, ground, camera, creatures, effects |
 | `clouds.js` | Soft clouds, drawn with rays through the air |
 | `view.js` | Tells what is outside the picture and need not be drawn |

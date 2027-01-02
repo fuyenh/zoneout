@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {F,growMesh,sorts,rise,readGLB,rng,clamp,lerp,sstep,hex2} from './growers.js';
 import {makeClouds,makeSmoke,PLUMES} from './clouds.js';
+import {beside} from './view.js';
 export {THREE};
 
 /* ---------- landscape maths, shared by ground, plants and camera ---------- */
@@ -277,7 +278,7 @@ function cell(el,ix,iz,S){const k=ix+','+iz;let c=el.cells.get(k);if(c)return c;
 /* the way a machine leans on the slope it stands on: it follows the ground, at most this much, and digs in where it is steeper */
 let SL=0;/* how a tunnel or a train car follows the slope along the way */let UPV=null;const lean=(l,x,z,r)=>{let a=(hL(l,x+r,z)-hL(l,x-r,z))*amp/(2*r),b=(hL(l,x,z+r)-hL(l,x,z-r))*amp/(2*r);const s=Math.hypot(a,b),k=s>.34?.34/s:1,d=(s-s*k)*r*.8;a*=k;b*=k;const n=Math.hypot(a,1,b);return[-a/n,1/n,-b/n,d]};
 /* machines beside or behind the picture are left out. The edge is wide, and a turn of the view looks again (see frame()) */
-let VX=0,VZ=-1,VA=9;const outside=(x,z,d,w)=>{if(VA>2||d<12)return false;const a=VA+(d>28?.4:.8)+Math.atan(w/d);return a<3.1&&(x-cam.x)*VX+(z+cam.s)*VZ<d*Math.cos(a)},
+let VX=0,VZ=-1,VA=9;const outside=(x,z,d,w)=>beside(x-cam.x,z+cam.s,d,w,VX,VZ,VA),
  look=()=>{const p=Math.abs(camera.rotation.x),a=camera.rotation.y,h=p>.7?9:Math.atan(Math.tan(camera.fov*.00873)*Math.max(camera.aspect,.75))/Math.cos(p),x=-Math.sin(a),z=-Math.cos(a);if(x*VX+z*VZ>.97&&Math.abs(h-VA)<.12)return false;VX=x;VZ=z;VA=h;return true};
 /* only the part that is filled goes to the graphics chip */
 const send=m=>{const n=m.count;m.visible=n>0;if(n)for(const[a,k]of[[m.instanceMatrix,16],[m.instanceColor,3],[m.geometry.attributes.iG,3]]){a.clearUpdateRanges();a.addUpdateRange(0,n*k);a.needsUpdate=true}};
@@ -374,7 +375,7 @@ function heights(l,ix,iz){const st=TS/TN,W=TN+3,H=new Float32Array(W*W);for(let 
 function second(m){const H=heights(landB,Math.round(m.position.x/TS),Math.round(m.position.z/TS)),q=m.geometry.attributes.hb,A=q.array,st=TS/TN,W=TN+3;for(let j=0,k=0;j<=TN;j++)for(let i=0;i<=TN;i++,k+=4){const a=(j+1)*W+i+1,nx=H[a-1]-H[a+1],nz=H[a-W]-H[a+W],l=Math.hypot(nx,2*st,nz);A[k]=H[a];A[k+1]=nx/l;A[k+2]=2*st/l;A[k+3]=nz/l}q.needsUpdate=true;m.userData.b=landB}
 function tile(ix,iz){const m=pool.pop()||(()=>{const g=new THREE.BufferGeometry(),n=(TN+1)**2;for(const[k,c]of[['position',3],['normal',3],['uv',2],['hb',4]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*c),c));const id=[];for(let j=0;j<TN;j++)for(let i=0;i<TN;i++){const a=j*(TN+1)+i;id.push(a,a+TN+1,a+1,a+1,a+TN+1,a+TN+2)}g.setIndex(id);const m=new THREE.Mesh(g,gm);m.renderOrder=5;m.receiveShadow=true;m.frustumCulled=false;return m})();
  const P=m.geometry.attributes.position.array,N=m.geometry.attributes.normal.array,U=m.geometry.attributes.uv.array,st=TS/TN,W=TN+3,H=heights(land,ix,iz);for(let j=0,k=0;j<=TN;j++)for(let i=0;i<=TN;i++,k++){const a=(j+1)*W+i+1,nx=H[a-1]-H[a+1],nz=H[a-W]-H[a+W],l=Math.hypot(nx,2*st,nz);P[k*3]=i*st;P[k*3+1]=H[a];P[k*3+2]=j*st;N[k*3]=nx/l;N[k*3+1]=2*st/l;N[k*3+2]=nz/l;U[k*2]=(ix*TS%5.6+i*st)/5.6;U[k*2+1]=(iz*TS%5.6+j*st)/5.6}
- for(const a in m.geometry.attributes)m.geometry.attributes[a].needsUpdate=true;m.position.set(ix*TS,0,iz*TS);m.scale.set(1,amp,1);m.userData.b=null;if(landB!=null)second(m);scene.add(m);tiles.set(ix+','+iz,m)}
+ for(const a in m.geometry.attributes)m.geometry.attributes[a].needsUpdate=true;m.visible=true;/* it may have been hidden where it lay before */m.position.set(ix*TS,0,iz*TS);m.scale.set(1,amp,1);m.userData.b=null;if(landB!=null)second(m);scene.add(m);tiles.set(ix+','+iz,m)}
 function floor(all){const cx=Math.floor(cam.x/TS),cz=Math.floor(-cam.s/TS),need=new Set(),list=[];for(let z=cz+1;z>=cz-5;z--)for(let x=cx-4;x<=cx+4;x++){const k=x+','+z;need.add(k);if(!tiles.has(k))list.push([Math.abs(x-cx)+Math.abs(z-cz),x,z])}for(const[k,m]of tiles)if(!need.has(k)){scene.remove(m);tiles.delete(k);pool.push(m)}list.sort((a,b)=>a[0]-b[0]);for(const q of list.slice(0,all?99:1))tile(q[1],q[2])}
 const wm=new THREE.MeshStandardMaterial({color:0x224455,roughness:.09,metalness:.15,transparent:true,opacity:.86,normalMap:waterN});wm.normalScale=new THREE.Vector2(.35,.35);wm.onBeforeCompile=sh=>{sh.uniforms.uLava=G.uLava;sh.uniforms.uT=G.uT;sh.uniforms.uSea=G.uSea;sh.uniforms.uWoven=G.uWoven;Object.assign(sh.uniforms,REF);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+NOISE+'varying vec3 vW;uniform float uLava,uT,uSea;'+N3+KNIT+RGL).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 if(uRef>0.){vec3 V=normalize(cameraPosition-vW);float k=clamp(uRef*(.3+.7*pow(1.-clamp(V.y,0.,1.),3.))*1.3,0.,1.)*(1.-.75*min(uLava,1.));diffuseColor.rgb*=1.-k*.9;diffuseColor.a=mix(diffuseColor.a,1.,k);totalEmissiveRadiance+=gRefl(vW,vec3(0.),uT)*k*.92;}

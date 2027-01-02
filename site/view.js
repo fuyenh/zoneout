@@ -1,0 +1,2 @@
+/* is a thing w wide, d away at (x, z) from the eye, outside a picture that looks along (vx, vz) and reaches va to each side? Whoever stands on or inside it always sees it, even with its middle behind them: a ground tile must never go missing underfoot */
+export const beside=(x,z,d,w,vx,vz,va)=>{if(va>2||d<12||d<=w)return false;const a=va+(d>28?.4:.8)+Math.asin(w/d);return a<3.1&&x*vx+z*vz<d*Math.cos(a)};

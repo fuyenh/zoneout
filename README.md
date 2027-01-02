@@ -24,6 +24,7 @@ To go back, open Deployments in Vercel, pick an older one and promote it to prod
 | `app.js` | Menus, saving, the journey, linking sound to the world |
 | `world.js` | Three.js scene, ground, camera, creatures, effects |
 | `clouds.js` | Soft clouds, drawn with rays through the air |
+| `view.js` | Tells what is outside the picture and need not be drawn |
 | `tilt.js` | Looking around by moving the phone |
 | `growers.js` | Shapes of every object |
 | `scenes.js` | Worlds and their scenes |

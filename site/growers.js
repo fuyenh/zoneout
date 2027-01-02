@@ -3,6 +3,7 @@
 import {machine,digger,gears,tank,pipes,hall} from './machines.js';
 import {tunnel,station,vault,train,track,viaduct,bridge} from './subway.js';
 import {tower,tenement,boat} from './city.js';
+import {luck} from './chance.js';
 import {clamp,lerp,rng,hex2,toHex,hsl,sstep,lin,add,dot,cross,nrm,side,spin,Mesh,rise,done,fit,vh,vn} from './mesh.js';
 export {clamp,lerp,rng,hex2,toHex,hsl,sstep,rise} from './mesh.js';
 
@@ -288,7 +289,7 @@ export const F={
 /* attributes every element has */
 export const COMMON=[s('density','Density',0,1,.4),s('height','Height',.1,60,8),s('width','Width',.3,3,1),s('vary','Size variety',0,1,.45),s('clump','Clustering',0,1,.35),s('clear','Distance from path',0,40,5),s('bend','Lean',-.6,.6,0),s('twist','Twist',-4,4,0),s('move','Idle motion',0,2.5,1),s('glow','Glow',0,6,0),s('beat','Glow on the beat',0,1,.2),s('mix','Color variety',0,1,.3)];
 const pick=(R,a)=>a[R()*a.length|0];
-export function rollElement(kind,seed=Math.random()*1e9|0,base=null){const f=F[kind],R=rng(seed),el={kind,seed,shape:{},p:{},c1:pick(R,f.c1),c2:pick(R,f.c2)};for(const q of f.shape){/* still: never rolled, so that the other numbers stay what they were */if(q.still){el.shape[q.k]=base?.shape?.[q.k]??q.d;continue}const v=base?.shape?.[q.k]??q.d,x=lerp(q.a,q.b,R());let o=lerp(v,x,base?.45:q.step?.6:.42);if(q.step)o=Math.round(o);el.shape[q.k]=clamp(+o.toFixed(3),q.a,q.b)}
+export function rollElement(kind,seed=luck()*1e9|0,base=null){const f=F[kind],R=rng(seed),el={kind,seed,shape:{},p:{},c1:pick(R,f.c1),c2:pick(R,f.c2)};for(const q of f.shape){/* still: never rolled, so that the other numbers stay what they were */if(q.still){el.shape[q.k]=base?.shape?.[q.k]??q.d;continue}const v=base?.shape?.[q.k]??q.d,x=lerp(q.a,q.b,R());let o=lerp(v,x,base?.45:q.step?.6:.42);if(q.step)o=Math.round(o);el.shape[q.k]=clamp(+o.toFixed(3),q.a,q.b)}
  const small=f.small;el.p={density:lerp(.25,.75,R()),height:+lerp(...f.H,R()).toFixed(1),width:+lerp(.8,1.3,R()).toFixed(2),vary:+lerp(.25,.7,R()).toFixed(2),clump:+(R()*.7).toFixed(2),clear:small?+lerp(1,2.5,R()).toFixed(1):+lerp(3.5,8,R()).toFixed(1),bend:f.sway>.2&&R()<.25?+((R()-.5)*.5).toFixed(2):0,twist:f.tex=='rock'||f.square||f.place=='path'?0:R()<.2?+((R()-.5)*4).toFixed(1):0,move:1,glow:f.glow?+lerp(...f.glow,R()).toFixed(2):0,beat:f.pump||+(R()*.4).toFixed(2),mix:+lerp(.15,.6,R()).toFixed(2)};if(f.live)Object.assign(el.p,{clump:+lerp(.3,.7,R()).toFixed(2),vary:+lerp(.15,.45,R()).toFixed(2),clear:f.live.fly?+lerp(...f.live.fly,R()).toFixed(1):0,bend:0,twist:0,width:1,beat:0,visit:1});if(f.place=='path')Object.assign(el.p,{clump:0,vary:.1,clear:0,width:1});if(f.win)el.win=lerp(...f.win,R());if(base){for(const k of['density','height','clear'])el.p[k]=base.p[k];if(base.recipe)el.recipe=base.recipe}return el}
 export function growMesh(el,far,v=0){const f=F[el.kind];fit.on=f.cat=='Trees'||f.cat=='Plants'?(el.fit||=[])[v]||=[]:null;fit.far=far;const g=f.make(rng(el.seed),el.shape,far,el,v);fit.on=null;return g}
 

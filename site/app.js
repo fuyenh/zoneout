@@ -324,7 +324,7 @@ function seq(){if(A.src!='world'||PZ)return;if(want||M?.go&&!M.run)return;/* a l
  if(SQ.loop){if(d>=len)SQ.from+=len*Math.floor(d/len)}else if(cfg.mstyle==2){if(d>=len)goTo()}else{if(left<3.2&&!M)prepare(journey(),false);if(d>=len&&M&&!M.run)M.go=true}
  $('sqb').style.width=SQ.loop?0:clamp(d/len)*100+'%'}
 wildness(SQ.w,1);
-function bar(){const m=modeNow(),b=$('mode'),n={mix:'Shuffle',ord:'In order',loop:'Loop'}[m];b.dataset.m=m;b.querySelector('span').textContent=n;b.setAttribute('aria-label','Play mode: '+n);for(const[q,k]of[['mmix','mix'],['mord','ord'],['bloop','loop']])$(q).setAttribute('aria-pressed',m==k);if(SQ.loop||A.src!='world')$('sqb').style.width=0}
+function bar(){const m=modeNow(),b=$('mode'),n={mix:'Shuffle',ord:'In order',loop:'Loop'}[m];b.dataset.m=m;b.querySelector('span').textContent=n;b.setAttribute('aria-label','Play mode: '+n);for(const[q,k]of[['mmix','mix'],['mord','ord'],['bloop','loop']]){$(q).setAttribute('aria-pressed',m==k);$(q).classList.toggle('on',m==k)}if(SQ.loop||A.src!='world')$('sqb').style.width=0}
 /* ---------- your own order of worlds and scenes ---------- */
 let RO=null,lift=null;const GRIP='<span class="grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span>';
 const mixed=()=>worlds().join()!=Object.keys(W).join()||Object.keys(W).some(n=>scenesOf(n).join()!='0,1,2,3,4');
